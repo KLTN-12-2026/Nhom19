@@ -9,6 +9,7 @@ import jakarta.validation.Validator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Component;
 import java.util.stream.Collectors;
 
 @Component
+@ConditionalOnProperty(name="app.bootstrap.admin.enabled",havingValue="true")
 public class AdminAccountInitializer implements ApplicationRunner {
     private static final long ADMIN_ROLE_ID = 2L;
 
@@ -37,7 +39,7 @@ public class AdminAccountInitializer implements ApplicationRunner {
         this.roles = roles;
         this.passwordEncoder = passwordEncoder;
         this.validator = validator;
-        this.admin = new CreateUserRequestDTO(username, password, email, "Administrator", null);
+        this.admin = new CreateUserRequestDTO(username, password, email, "Administrator", null, ADMIN_ROLE_ID);
     }
 
     @Override

@@ -29,6 +29,67 @@ public class User {
     @JoinColumn(name = "role_id", nullable = false)
     private Role role;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
+    @Column(nullable = false)
+    private boolean available = false;
+
+    @Column(name = "deleted_at")
+    private java.time.Instant deletedAt;
+
+    @Column(name = "token_version", nullable = false)
+    private long tokenVersion;
+
+    @Column(name = "avatar_id", length = 36)
+    private String avatarId;
+    public String getAvatarId() { return avatarId; }
+    public void setAvatarId(String avatarId) { this.avatarId = avatarId; }
+    public String getAvatarUrl() {
+        return avatarId == null ? null : "/api/v1/accounts/" + userId + "/avatar?v=" + avatarId;
+    }
+
+    public boolean isDeleted() { return deletedAt != null; }
+    public long getTokenVersion() { return tokenVersion; }
+
+    public void changePassword(String passwordHash) {
+        this.password = passwordHash;
+        tokenVersion++;
+    }
+
+    public void updateProfile(String userName, String email, String fullName, String phone, Role role) {
+        if (!this.role.getRoleId().equals(role.getRoleId())) tokenVersion++;
+        this.userName = userName;
+        this.email = email;
+        this.fullName = fullName;
+        this.phone = phone;
+        this.role = role;
+        if (role.getRoleId() != 3L) available = false;
+    }
+
+    public void setActive(boolean active) {
+        if (this.active != active) tokenVersion++;
+        this.active = active;
+        if (!active) available = false;
+    }
+
+    public void softDelete() {
+        deletedAt = java.time.Instant.now();
+        active = false;
+        available = false;
+        tokenVersion++;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public boolean isAvailable() {
+        return available;
+    }
+
+    public void setAvailable(boolean available) { this.available=available; }
+
     protected User() {
     }
 

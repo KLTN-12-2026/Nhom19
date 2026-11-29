@@ -5,6 +5,6 @@ import App from './App';
 
 test('renders home page', () => {
   render(<App />);
-  const heading = screen.getByText(/Trang chủ/i);
+  const heading = screen.getByRole('heading', { name: /Thiết bị ổn định/ });
   expect(heading).toBeInTheDocument();
 });

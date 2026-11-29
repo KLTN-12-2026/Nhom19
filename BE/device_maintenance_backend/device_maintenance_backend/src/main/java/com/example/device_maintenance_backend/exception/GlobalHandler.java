@@ -56,6 +56,7 @@ public class GlobalHandler extends ResponseEntityExceptionHandler {
             case 403 -> "Forbidden";
             case 404 -> "Resource not found";
             case 405 -> "Method not allowed";
+            case 413 -> "File too large";
             case 415 -> "Unsupported media type";
             default -> status.is5xxServerError() ? "Internal Server Error" : "Request failed";
         };

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 
 @Service
 public class AccessTokenService {
@@ -30,14 +31,20 @@ public class AccessTokenService {
     }
 
     public String issue(UserResponseDTO user) {
+        return issue(user, 0L);
+    }
+
+    public String issue(UserResponseDTO user, long tokenVersion) {
         Instant now = Instant.now();
         var claims = JwtClaimsSet.builder()
+                .id(UUID.randomUUID().toString())
                 .subject(user.userId().toString())
                 .issuedAt(now)
                 .expiresAt(now.plus(accessTokenTtl))
                 .claim("userName", user.userName())
                 .claim("email", user.email())
                 .claim("roleId", user.roleId())
+                .claim("tokenVersion", tokenVersion)
                 .build();
 
         return encoder.encode(JwtEncoderParameters.from(HEADER, claims)).getTokenValue();
