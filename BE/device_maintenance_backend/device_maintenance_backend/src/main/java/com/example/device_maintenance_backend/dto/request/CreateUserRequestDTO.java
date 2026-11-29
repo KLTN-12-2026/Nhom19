@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -28,7 +30,11 @@ public record CreateUserRequestDTO(
         String fullName,
 
         @Size(max = 32, message = "Phone must be at most 32 characters")
-        String phone
+        String phone,
+
+        @NotNull(message = "Role is required")
+        @Positive(message = "Role ID must be positive")
+        Long roleId
 ) {
     public CreateUserRequestDTO {
         userName = userName == null ? null : userName.strip();

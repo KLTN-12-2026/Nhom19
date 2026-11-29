@@ -10,6 +10,13 @@ import com.example.device_maintenance_backend.security.DatabaseUserDetailsServic
 import com.example.device_maintenance_backend.security.JwtSigningConfig;
 import com.example.device_maintenance_backend.security.SecurityConfig;
 import com.example.device_maintenance_backend.service.UserService;
+import com.example.device_maintenance_backend.service.AccountService;
+import com.example.device_maintenance_backend.dto.response.AccountResponseDTO;
+import com.example.device_maintenance_backend.repository.RevokedAccessTokenRepository;
+import com.example.device_maintenance_backend.security.TokenRevocationService;
+import com.example.device_maintenance_backend.security.AccountTokenValidator;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import com.jayway.jsonpath.JsonPath;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.crypto.MACVerifier;
@@ -50,17 +57,26 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.ArgumentMatchers.anyString;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.List;
+import java.util.HashSet;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = {AuthController.class, AdminUserController.class}, properties = {
+@WebMvcTest(controllers = {AuthController.class, AdminUserController.class, AccountController.class}, properties = {
         "app.jwt.secret-base64=" + AuthControllerTest.TEST_KEY,
         "app.jwt.access-token-ttl-minutes=30"
 })
-@Import({SecurityConfig.class, DatabaseUserDetailsService.class, AccessTokenService.class, JwtSigningConfig.class})
+@Import({SecurityConfig.class, DatabaseUserDetailsService.class, AccessTokenService.class, JwtSigningConfig.class,
+        TokenRevocationService.class})
 @ImportAutoConfiguration({ServletWebSecurityAutoConfiguration.class, SecurityFilterAutoConfiguration.class})
 class AuthControllerTest {
     static final String TEST_KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
@@ -90,6 +106,124 @@ class AuthControllerTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private AccountService accounts;
+
+    @MockitoBean
+    private RevokedAccessTokenRepository revokedTokens;
+
+    @MockitoBean
+    private AccountTokenValidator accountTokens;
+
+    @BeforeEach
+    void validAccountTokens() {
+        when(accountTokens.validate(any())).thenReturn(OAuth2TokenValidatorResult.success());
+    }
+
+    private static AccountResponseDTO accountProfile() {
+        return new AccountResponseDTO(7L, USERNAME, EMAIL, "0900000000", "Demo User", 1L, true, false, null);
+    }
+
+    @Test
+    void meUsesAuthenticatedSubjectAndReturnsDatabaseProfile() throws Exception {
+        when(accounts.getById(7L)).thenReturn(accountProfile());
+        mockMvc.perform(get("/api/v1/auth/me").param("userId", "999")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessTokenService.issue(profile(1L))))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.data.userId").value(7))
+                .andExpect(jsonPath("$.data.active").value(true))
+                .andExpect(jsonPath("$.data.password").doesNotHaveJsonPath());
+        org.mockito.Mockito.verify(accounts).getById(7L);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/v1/auth/me", "/api/v1/admin/users", "/api/v1/admin/users/7"})
+    void accountReadsRequireToken(String path) throws Exception {
+        expectError(mockMvc.perform(get(path)), 401, "Valid access token required", path);
+        verifyNoInteractions(accounts);
+    }
+
+    @Test
+    void logoutRequiresToken() throws Exception {
+        expectError(mockMvc.perform(post("/api/v1/auth/logout")), 401,
+                "Valid access token required", "/api/v1/auth/logout");
+        verifyNoInteractions(revokedTokens);
+    }
+
+    @Test
+    void logoutRejectsReuseOfOnlyThePresentedToken() throws Exception {
+        var revoked = new HashSet<String>();
+        when(revokedTokens.existsByTokenHashAndExpiresAtAfter(anyString(), any()))
+                .thenAnswer(call -> revoked.contains(call.getArgument(0, String.class)));
+        doAnswer(call -> { revoked.add(call.getArgument(0, String.class)); return null; })
+                .when(revokedTokens).revoke(anyString(), any());
+        String token = accessTokenService.issue(profile(1L));
+        String otherToken = accessTokenService.issue(profile(1L));
+        assertThat(otherToken).isNotEqualTo(token);
+        when(accounts.getById(7L)).thenReturn(accountProfile());
+
+        mockMvc.perform(post("/api/v1/auth/logout").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Logout successful"));
+        assertThat(revoked).hasSize(1);
+        assertThat(revoked.iterator().next()).matches("[0-9a-f]{64}");
+        expectError(mockMvc.perform(get("/api/v1/auth/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)),
+                401, "Valid access token required", "/api/v1/auth/me");
+        expectError(mockMvc.perform(post("/api/v1/admin/users")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)),
+                401, "Valid access token required", ADMIN_USERS_PATH);
+        mockMvc.perform(get("/api/v1/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + otherToken))
+                .andExpect(status().isOk());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/v1/admin/users", "/api/v1/admin/users/7"})
+    void ordinaryUserCannotReadOtherAccounts(String path) throws Exception {
+        expectError(mockMvc.perform(get(path).header(HttpHeaders.AUTHORIZATION,
+                        "Bearer " + accessTokenService.issue(profile(1L)))), 403, "Forbidden", path);
+        verifyNoInteractions(accounts);
+    }
+
+    @Test
+    void adminCanSearchAndFilterAccountsWithPagination() throws Exception {
+        when(accounts.search("demo", 1L, true, false, 0, 10))
+                .thenReturn(new PageImpl<>(List.of(accountProfile()), PageRequest.of(0, 10), 1));
+        mockMvc.perform(get(ADMIN_USERS_PATH).param("search", "demo").param("roleId", "1")
+                        .param("active", "true").param("available", "false").param("page", "0").param("size", "10")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessTokenService.issue(profile(2L))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].userId").value(7))
+                .andExpect(jsonPath("$.data[0].password").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1));
+    }
+
+    @Test
+    void adminCanReadAccountDetailAndMissingAccountReturns404() throws Exception {
+        when(accounts.getById(7L)).thenReturn(accountProfile());
+        when(accounts.getById(99L)).thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
+        String token = accessTokenService.issue(profile(2L));
+        mockMvc.perform(get(ADMIN_USERS_PATH + "/7").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.userId").value(7))
+                .andExpect(jsonPath("$.data.password").doesNotHaveJsonPath());
+        expectError(mockMvc.perform(get(ADMIN_USERS_PATH + "/99")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)),
+                404, "Account not found", ADMIN_USERS_PATH + "/99");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "-1", "abc"})
+    void invalidAccountIdReturns400(String id) throws Exception {
+        mockMvc.perform(get(ADMIN_USERS_PATH + "/" + id).header(HttpHeaders.AUTHORIZATION,
+                        "Bearer " + accessTokenService.issue(profile(2L))))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(accounts);
+    }
 
     @Test
     void adminTokenAllowsUserCreation() throws Exception {
@@ -139,7 +273,7 @@ class AuthControllerTest {
     private ResultActions createUser(String token) throws Exception {
         var request = post(ADMIN_USERS_PATH).contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"userName":"newuser","password":"DemoLogin2026!","email":"newuser@example.com"}
+                        {"userName":"newuser","password":"DemoLogin2026!","email":"newuser@example.com","roleId":1}
                         """);
         if (token != null) {
             request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
@@ -297,6 +431,7 @@ class AuthControllerTest {
 
         User user = mock(User.class);
         when(user.getUserId()).thenReturn(7L);
+        when(user.isActive()).thenReturn(true);
         when(user.getUserName()).thenReturn(USERNAME);
         when(user.getEmail()).thenReturn(EMAIL);
         when(user.getPhone()).thenReturn("0900000000");

@@ -23,8 +23,8 @@ public class DatabaseUserDetailsService implements UserDetailsService {
         var match = identifier.contains("@")
                 ? users.findByEmail(identifier)
                 : users.findByUserName(identifier);
-        User user = match.orElseThrow(() -> new UsernameNotFoundException("User not found"));
-
-        return new DatabaseUserDetails(UserMapper.toResponseDTO(user), user.getPassword());
+        User user = match.filter(account -> account.isActive() && !account.isDeleted())
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        return new DatabaseUserDetails(UserMapper.toResponseDTO(user), user.getPassword(), user.getTokenVersion());
     }
 }

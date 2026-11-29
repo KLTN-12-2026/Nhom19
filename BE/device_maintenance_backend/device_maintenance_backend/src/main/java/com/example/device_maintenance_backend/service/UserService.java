@@ -15,7 +15,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class UserService {
-    private static final long DEFAULT_USER_ROLE_ID = 1L;
     private static final int MYSQL_DUPLICATE_ENTRY = 1062;
 
     private final UserRepository users;
@@ -30,8 +29,8 @@ public class UserService {
 
     @Transactional
     public UserResponseDTO createUser(CreateUserRequestDTO request) {
-        var role = roles.findById(DEFAULT_USER_ROLE_ID)
-                .orElseThrow(() -> new IllegalStateException("Default user role is missing"));
+        var role = roles.findById(request.roleId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Role not found"));
         var user = UserMapper.toEntity(request, passwordEncoder.encode(request.password()), role);
 
         try {

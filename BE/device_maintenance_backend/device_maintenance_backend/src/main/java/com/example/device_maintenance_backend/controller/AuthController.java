@@ -35,7 +35,7 @@ public class AuthController {
         Authentication authentication = authenticationManager.authenticate(credentials);
         var principal = (DatabaseUserDetails) authentication.getPrincipal();
         var profile = principal.getProfile();
-        var result = new LoginResponseDTO(profile, accessTokenService.issue(profile));
+        var result = new LoginResponseDTO(profile, accessTokenService.issue(profile, principal.getTokenVersion()));
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(SuccessResponse.of(HttpStatus.OK, "Login successful", result));
