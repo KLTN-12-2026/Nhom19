@@ -15,6 +15,7 @@
   "scripts": {
     "start": "node scripts/react-scripts.cjs start",
     "build": "node scripts/react-scripts.cjs build",
+    "test": "node scripts/react-scripts.cjs test",
     "eject": "react-scripts eject"
   },
   "eslintConfig": {

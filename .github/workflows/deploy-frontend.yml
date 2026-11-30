@@ -1,7 +1,14 @@
-name: Deploy Frontend to Vercel
+name: Frontend CI/CD
 
 on:
   push:
+    branches:
+      - develop
+    paths:
+      - "FE/**"
+      - ".github/workflows/deploy-frontend.yml"
+
+  pull_request:
     branches:
       - develop
     paths:
@@ -14,16 +21,59 @@ permissions:
   contents: read
 
 concurrency:
-  group: vercel-frontend-production
+  group: vercel-frontend-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-
 jobs:
-  deploy:
+  ci:
+    name: Build and test frontend
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: FE/device-maintenance-frontend
+
+    env:
+      CI: "true"
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: FE/device-maintenance-frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test Frontend
+        run: npm test -- --watchAll=false --runInBand --coverage
+
+      - name: Build Frontend
+        run: npm run build
+
+      - name: Upload frontend coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: FE/device-maintenance-frontend/coverage/
+          if-no-files-found: warn
+          retention-days: 7
+
+  deploy:
+    needs: ci
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
     defaults:
       run:
