@@ -19,12 +19,14 @@ import java.util.Locale;
 @Service
 @Transactional(readOnly = true)
 public class AccountService {
+    private final AuditLogService auditLog;
     private final UserRepository users;
     private final RoleRepository roles;
     private final org.springframework.security.crypto.password.PasswordEncoder passwords;
 
     public AccountService(UserRepository users, RoleRepository roles,
-                          org.springframework.security.crypto.password.PasswordEncoder passwords) {
+                          org.springframework.security.crypto.password.PasswordEncoder passwords,AuditLogService auditLog) {
+        this.auditLog=auditLog;
         this.users = users;
         this.roles = roles;
         this.passwords = passwords;
@@ -41,6 +43,7 @@ public class AccountService {
     @Transactional
     public void changePassword(long userId, com.example.device_maintenance_backend.dto.request.ChangePasswordRequestDTO request) {
         var user = requireUserForUpdate(userId);
+        var before=auditLog.snapshot(user);
         if (!passwords.matches(request.currentPassword(), user.getPassword())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Current password is incorrect");
         }
@@ -52,6 +55,7 @@ public class AccountService {
         }
         user.changePassword(passwords.encode(request.newPassword()));
         users.saveAndFlush(user);
+        auditLog.record(user,before,"Đổi mật khẩu",auditLog.actor(userId),AuditLogService.values("Bảo mật","Đã đổi mật khẩu"));
     }
 
     private User requireUser(long id) {
@@ -63,6 +67,7 @@ public class AccountService {
     @Transactional
     public AccountResponseDTO update(long id, UpdateUserRequestDTO request, long actorId) {
         User user = requireUserForUpdate(id);
+        var before=auditLog.snapshot(user);
         if (id == actorId && request.roleId() != 2L) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot remove your own admin role");
         }
@@ -74,7 +79,7 @@ public class AccountService {
         }
         user.updateProfile(request.userName(), request.email(), request.fullName(), request.phone(), role);
         try {
-            return AccountResponseDTO.from(users.saveAndFlush(user));
+            var saved=users.saveAndFlush(user); auditLog.record(saved,before,"Cập nhật tài khoản",auditLog.actor(actorId)); return AccountResponseDTO.from(saved);
         } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Account update conflicts with existing data");
         }
@@ -84,11 +89,12 @@ public class AccountService {
     public AccountResponseDTO updateOwnProfile(long actorId,
             com.example.device_maintenance_backend.dto.request.UpdateProfileRequestDTO request) {
         User user=requireUserForUpdate(actorId);
+        var before=auditLog.snapshot(user);
         if (users.existsByEmailAndUserIdNot(request.email(),actorId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Email already exists");
         }
         user.updateProfile(user.getUserName(),request.email(),request.fullName(),request.phone(),user.getRole());
-        try { return AccountResponseDTO.from(users.saveAndFlush(user)); }
+        try { var saved=users.saveAndFlush(user); auditLog.record(saved,before,"Cập nhật hồ sơ",auditLog.actor(actorId)); return AccountResponseDTO.from(saved); }
         catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Email already exists");
         }
@@ -97,19 +103,22 @@ public class AccountService {
     @Transactional
     public AccountResponseDTO setActive(long id, boolean active, long actorId) {
         User user = requireUserForUpdate(id);
+        var before=auditLog.snapshot(user);
         if (id == actorId && !active) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot lock your own account");
         }
         user.setActive(active);
-        return AccountResponseDTO.from(users.saveAndFlush(user));
+        var saved=users.saveAndFlush(user); auditLog.record(saved,before,"Đổi trạng thái tài khoản",auditLog.actor(actorId)); return AccountResponseDTO.from(saved);
     }
 
     @Transactional
     public void delete(long id, long actorId) {
         User user = requireUserForUpdate(id);
+        var before=auditLog.snapshot(user);
         if (id == actorId) throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot delete your own account");
         user.softDelete();
         users.saveAndFlush(user);
+        auditLog.record(user,before,"Xóa tài khoản",auditLog.actor(actorId));
     }
 
     private User requireUserForUpdate(long id) {

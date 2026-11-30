@@ -22,7 +22,7 @@ public class TechnicalDocumentController {
 
     @GetMapping
     public SuccessResponse<List<TechnicalDocumentResponseDTO>> list(@PathVariable long deviceId,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,Authentication auth) {
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,Authentication auth) {
         devices.detail(deviceId,MaintenanceActor.from(auth));
         return SuccessResponse.paged("Technical documents retrieved", documents.list(deviceId, page, size));
     }

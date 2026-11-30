@@ -32,11 +32,12 @@ public class DeviceController {
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) Long technicianId,
+            @RequestParam(required = false) Long ownerId,
             @RequestParam(required = false) String location,
             @RequestParam(required = false) DeviceStatus status,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size, Authentication auth) {
-        return SuccessResponse.paged("Devices retrieved", devices.search(search, categoryId, technicianId, location, status, page, size,MaintenanceActor.from(auth)));
+            @RequestParam(defaultValue = "10") int size, Authentication auth) {
+        return SuccessResponse.paged("Devices retrieved", devices.search(search, categoryId, technicianId, location, status, page, size,MaintenanceActor.from(auth),ownerId));
     }
 
     @GetMapping("/{id}")
@@ -68,7 +69,7 @@ public class DeviceController {
 
     @GetMapping("/{id}/maintenance-history")
     public SuccessResponse<List<DeviceMaintenanceResponseDTO>> history(@PathVariable long id,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
         return SuccessResponse.paged("Device maintenance history", maintenance.history(id, page, size));
     }
 }

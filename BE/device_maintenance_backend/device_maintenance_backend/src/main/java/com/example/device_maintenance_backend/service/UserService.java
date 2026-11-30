@@ -15,13 +15,15 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class UserService {
+    private final AuditLogService auditLog;
     private static final int MYSQL_DUPLICATE_ENTRY = 1062;
 
     private final UserRepository users;
     private final RoleRepository roles;
     private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository users, RoleRepository roles, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository users, RoleRepository roles, PasswordEncoder passwordEncoder,AuditLogService auditLog) {
+        this.auditLog=auditLog;
         this.users = users;
         this.roles = roles;
         this.passwordEncoder = passwordEncoder;
@@ -34,7 +36,9 @@ public class UserService {
         var user = UserMapper.toEntity(request, passwordEncoder.encode(request.password()), role);
 
         try {
-            return UserMapper.toResponseDTO(users.saveAndFlush(user));
+            var saved=users.saveAndFlush(user);
+            auditLog.record(saved,java.util.Map.of(),"Tạo tài khoản",null);
+            return UserMapper.toResponseDTO(saved);
         } catch (DataIntegrityViolationException exception) {
             if (exception.getCause() instanceof ConstraintViolationException violation
                     && violation.getErrorCode() == MYSQL_DUPLICATE_ENTRY) {

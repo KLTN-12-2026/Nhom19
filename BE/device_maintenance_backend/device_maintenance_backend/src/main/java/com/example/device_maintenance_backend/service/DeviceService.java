@@ -26,11 +26,13 @@ import org.springframework.security.access.AccessDeniedException;
 @Service
 @Transactional(readOnly = true)
 public class DeviceService {
+    private final AuditLogService auditLog;
     private final DeviceRepository devices;
     private final EquipmentCategoryRepository categories;
     private final UserRepository users;
     private final AutomaticMaintenanceService automaticMaintenance;
-    public DeviceService(DeviceRepository devices, EquipmentCategoryRepository categories, UserRepository users,AutomaticMaintenanceService automaticMaintenance) {
+    public DeviceService(DeviceRepository devices, EquipmentCategoryRepository categories, UserRepository users,AutomaticMaintenanceService automaticMaintenance,AuditLogService auditLog) {
+        this.auditLog=auditLog;
         this.devices = devices;
         this.categories = categories;
         this.users = users;
@@ -105,30 +107,39 @@ public class DeviceService {
         device.setOwner(owner(request.ownerId()));
         var response=save(device);
         automaticMaintenance.create(device,actorId);
+        auditLog.record(device,java.util.Map.of(),"Thêm thiết bị",auditLog.actor(actorId));
         return response;
     }
 
     @Transactional
     public DeviceResponseDTO update(long id, UpdateDeviceRequestDTO request) {
         var device = requireDeviceForUpdate(id);
+        var before=auditLog.snapshot(device);
         device.update(request.name(), request.description(), request.location(),
                 category(request.categoryId()), technician(request.technicianId()));
         device.setOwner(owner(request.ownerId()));
-        return save(device);
+        var result=save(device);
+        auditLog.record(device,before,"Cập nhật thiết bị",null);
+        return result;
     }
 
     @Transactional
     public DeviceResponseDTO changeStatus(long id, DeviceStatus status) {
         var device = requireDeviceForUpdate(id);
+        var before=auditLog.snapshot(device);
         device.setStatus(status);
-        return save(device);
+        var result=save(device);
+        auditLog.record(device,before,"Đổi trạng thái thiết bị",null);
+        return result;
     }
 
     @Transactional
     public void delete(long id) {
         var device = requireDeviceForUpdate(id);
+        var before=auditLog.snapshot(device);
         device.softDelete();
         devices.saveAndFlush(device);
+        auditLog.record(device,before,"Xóa thiết bị",null);
     }
 
     private EquipmentCategory category(long id) {
@@ -168,8 +179,13 @@ public class DeviceService {
 
     public Page<DeviceResponseDTO> search(String search, Long categoryId, Long technicianId, String location,
                                           DeviceStatus status, int page, int size, MaintenanceActor actor) {
+        return search(search,categoryId,technicianId,location,status,page,size,actor,null);
+    }
+
+    public Page<DeviceResponseDTO> search(String search, Long categoryId, Long technicianId, String location,
+                                          DeviceStatus status, int page, int size, MaintenanceActor actor,Long ownerId) {
         if (page < 0 || size < 1 || size > 100 || (categoryId != null && categoryId <= 0)
-                || (technicianId != null && technicianId <= 0) || (search != null && search.length() > 255)
+                || (technicianId != null && technicianId <= 0) || (ownerId != null && ownerId <= 0) || (search != null && search.length() > 255)
                 || (location != null && location.length() > 255)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid device search parameters");
         }
@@ -177,6 +193,7 @@ public class DeviceService {
             var predicates = new ArrayList<Predicate>();
             predicates.add(cb.isNull(root.get("deletedAt")));
             if(actor!=null && actor.role()==MaintenanceActor.Role.USER)predicates.add(cb.equal(root.get("owner").get("userId"),actor.userId()));
+            if(ownerId!=null)predicates.add(cb.equal(root.get("owner").get("userId"),ownerId));
             if (status != null) predicates.add(cb.equal(root.get("status"), status));
             if (search != null && !search.isBlank()) {
                 String term = pattern(search);

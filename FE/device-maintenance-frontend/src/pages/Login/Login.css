@@ -56,8 +56,8 @@
 .login-submit:active:not(:disabled) { transform: translateY(1px); }
 .login-form-footer { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 32px; padding: 24px 0 0; border-top: 1px solid #edf1f7; color: #8290a5; font-size: 12px; line-height: 1.8; }
 .login-form-footer svg { width: 16px; height: 16px; }
-.login-page-footer { padding: 20px 32px; color: #71809a; font-size: 12px; text-align: center; line-height: 1.8; }
-.login-page-footer span { margin-left: 20px; }
+
+
 .login-error, .login-help { margin: 0; padding: 12px 14px; font-size: 13px; line-height: 1.7; border-radius: 8px; }
 .login-error { color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; }
 .login-help { color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; }
@@ -77,7 +77,7 @@
   .login-intro { display: none; }
   .login-form-panel { padding: 40px 28px 28px; }
   .login-form-heading h1 { font-size: 27px; }
-  .login-page-footer span { display: block; margin: 4px 0 0; }
+
 }
 @media (max-width: 360px) {
   .login-main { padding-inline: 12px; }

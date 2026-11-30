@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import api from "../../api/catalogApi";
 import { PageHeading } from "../../components/ui/Workspace";
-import { DeviceIdentity, DeviceStatus, ErrorBox, Loading, Pagination, statuses } from "../Devices/shared";
+import { DeviceIdentity, DeviceStatus, ErrorBox, Loading, Pagination, PAGE_SIZE as size, statuses } from "../Devices/shared";
 import "../Devices/Devices.css";
 import "./Catalogs.css";
 
@@ -22,7 +22,6 @@ function CategoryContent({ id, admin }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(0);
-  const [size, setSize] = useState(10);
 
   useEffect(() => {
     let active = true;
@@ -68,7 +67,7 @@ function CategoryContent({ id, admin }) {
       </div>
       {!rows.length ? <div className="ws-empty"><h3>{devices.length ? "Không tìm thấy thiết bị phù hợp" : "Danh mục chưa có thiết bị"}</h3><p>{devices.length ? "Thử thay đổi từ khóa hoặc trạng thái." : "Các thiết bị được gán vào danh mục sẽ xuất hiện tại đây."}</p></div> :
         <div className="ws-table-scroll"><table className="ws-table device-table"><thead><tr><th>Thiết bị</th>{admin && <th>Chủ sở hữu</th>}<th>Vị trí</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>{rows.map(device => <tr key={device.id}><td><DeviceIdentity device={device}/></td>{admin && <td>{device.ownerFullName || "Chưa gán chủ sở hữu"}</td>}<td>{device.location || "Chưa cập nhật"}</td><td><DeviceStatus value={device.status}/></td><td><Link className="device-row-link" to={`/devices/${device.id}`}>Chi tiết</Link></td></tr>)}</tbody></table></div>}
-      <Pagination page={page} size={size} total={filtered.length} totalPages={totalPages} onPage={setPage} onSize={value => { setSize(value); setPage(0); }}/>
+      <Pagination page={page} size={size} total={filtered.length} totalPages={totalPages} onPage={setPage}/>
     </section>
   </>;
 }

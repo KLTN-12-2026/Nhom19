@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import api from "../../api/notificationApi";
 import { getSession } from "../../utils/authSession";
+import { Pagination, PAGE_SIZE as size } from "../../pages/Devices/shared";
 import "./NotificationBell.css";
 
-const size=8;
 function date(value) {
   return new Date(value).toLocaleString("vi-VN",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 }
@@ -75,7 +75,7 @@ export default function NotificationBell() {
       <header><div><h2>Thông báo</h2><span>{count} chưa đọc</span></div><button type="button" disabled={busy || !count} onClick={readAll}>Đọc tất cả</button></header>
       {error && <div className="notification-error" role="alert"><p>{error}</p><button type="button" disabled={loading || busy} onClick={refresh}>Thử lại</button></div>}
       {!data && loading ? <p className="notification-empty" role="status">Đang tải thông báo…</p> : data && !data.data.length ? <div className="notification-empty"><strong>Bạn chưa có thông báo</strong><p>Các cập nhật về yêu cầu sửa chữa sẽ xuất hiện tại đây.</p></div> : data && <ul className="notification-list">{data.data.map(item=><li key={item.id}><button type="button" disabled={busy} className={`notification-item ${item.read ? "" : "unread"}`} onClick={()=>select(item)}><span className="notification-dot" aria-label={item.read ? "Đã đọc" : "Chưa đọc"}/><span className="notification-copy"><strong>{item.title}</strong><span>{item.content}</span><time dateTime={item.createdAt}>{date(item.createdAt)}</time></span></button></li>)}</ul>}
-      {data && data.totalPages>1 && <footer><button type="button" disabled={loading || busy || page===0} onClick={()=>{setData(null);setPage(page-1);}}>Trước</button><span>{page+1} / {data.totalPages}</span><button type="button" disabled={loading || busy || page+1>=data.totalPages} onClick={()=>{setData(null);setPage(page+1);}}>Sau</button></footer>}
+      {!error && data?.data?.length>0 && <Pagination page={page} size={size} total={data.total} totalPages={data.totalPages} disabled={loading || busy} onPage={value=>{setData(null);setPage(value);}}/>}
     </section>}
   </div>;
 }

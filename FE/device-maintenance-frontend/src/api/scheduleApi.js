@@ -11,6 +11,5 @@ const scheduleApi={
   calendar:(params,signal)=>client.get(`${base}/calendar`,{params,signal}),
   upcoming:(params,signal)=>client.get(`${base}/upcoming`,{params,signal}),
   overdue:(params,signal)=>client.get(`${base}/overdue`,{params,signal}),
-  templates:params=>client.get("/api/v1/checklist-templates",{params}),
 };
 export default scheduleApi;

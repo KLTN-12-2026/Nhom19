@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import accountApi from "../../api/accountApi";
+import { Pagination, PAGE_SIZE as size } from "../Devices/shared";
 import { Avatar, Badge, Modal, PageHeading, roleNames, errorMessage } from "../../components/ui/Workspace";
 
 function AccountDialog({ mode, id, currentId, onClose, onSaved }) {
@@ -45,8 +46,8 @@ function AccountDialog({ mode, id, currentId, onClose, onSaved }) {
   return <Modal title={titles[mode]} onClose={onClose} busy={busy}>
     {loading ? <div className="ws-dialog-body" role="status">Đang tải thông tin…</div> :
       error && !record && mode!=="create" ? <div className="ws-dialog-body"><p className="ws-alert error" role="alert">{error}</p><button className="ws-button" onClick={()=>setAttempt(attempt+1)}>Thử lại</button></div> :
-      mode==="detail" ? <div className="ws-dialog-body"><div className="ws-detail-person"><Avatar name={record.fullName} large/><div><h3>{record.fullName}</h3><p>@{record.userName}</p><Badge active={record.active}/></div></div>
-        <dl className="ws-detail-list"><div><dt>Mã tài khoản</dt><dd>#{record.userId}</dd></div><div><dt>Email</dt><dd>{record.email}</dd></div><div><dt>Số điện thoại</dt><dd>{record.phone || "Chưa cập nhật"}</dd></div><div><dt>Vai trò</dt><dd>{roleNames[record.roleId]}</dd></div>{record.roleId===3 && <div><dt>Khả năng nhận việc</dt><dd>{record.available ? "Sẵn sàng" : "Chưa sẵn sàng"}</dd></div>}</dl><div className="ws-dialog-actions"><button className="ws-button" onClick={onClose}>Đóng</button></div></div> :
+      mode==="detail" ? <div className="ws-dialog-body"><div className="ws-detail-person"><Avatar name={record.fullName || record.userName} src={record.avatarUrl} large/><div><h3>{record.fullName}</h3><p>@{record.userName}</p><Badge active={record.active}/></div></div>
+        <dl className="ws-detail-list"><div><dt>Email</dt><dd>{record.email}</dd></div><div><dt>Số điện thoại</dt><dd>{record.phone || "Chưa cập nhật"}</dd></div><div><dt>Vai trò</dt><dd>{roleNames[record.roleId]}</dd></div>{record.roleId===3 && <div><dt>Khả năng nhận việc</dt><dd>{record.available ? "Sẵn sàng" : "Chưa sẵn sàng"}</dd></div>}</dl><div className="ws-dialog-actions"><button className="ws-button" onClick={onClose}>Đóng</button></div></div> :
       <form onSubmit={submit}>
         <div className="ws-dialog-body">
           {error && <p className="ws-alert error" role="alert">{error}</p>}
@@ -72,7 +73,6 @@ export default function Accounts() {
   const [filters,setFilters]=useState({search:"",roleId:"",active:"",available:""});
   const [query,setQuery]=useState({search:"",roleId:"",active:"",available:""});
   const [page,setPage]=useState(0);
-  const [size,setSize]=useState(10);
   const [result,setResult]=useState({data:[],total:0,totalPages:0});
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
@@ -89,7 +89,7 @@ export default function Accounts() {
       setResult(response.data);
     }).catch(failure=>{if(active)setError(errorMessage(failure));}).finally(()=>{if(active)setLoading(false);});
     return ()=>{active=false;controller.abort();};
-  },[account.roleId,page,size,query,refresh]);
+  },[account.roleId,page,query,refresh]);
   if(account.roleId!==2)return <section className="ws-card ws-empty"><h1>Bạn không có quyền truy cập</h1><p>Chỉ quản trị viên được quản lý tài khoản.</p><Link to="/profile" className="ws-button">Về hồ sơ cá nhân</Link></section>;
   function apply(event){event.preventDefault();setPage(0);setQuery({...filters,search:filters.search.trim()});}
   function reset(){const empty={search:"",roleId:"",active:"",available:""};setFilters(empty);setQuery(empty);setPage(0);}
@@ -112,13 +112,13 @@ export default function Accounts() {
       </form>
       {error ? <div className="ws-empty" role="alert"><p>{error}</p><button className="ws-button" onClick={()=>setRefresh(refresh+1)}>Thử lại</button></div> : loading ? <div className="ws-empty" role="status">Đang tải danh sách tài khoản…</div> : result.data.length===0 ? <div className="ws-empty"><span className="ws-empty-icon">♙</span><h3>Không tìm thấy tài khoản</h3><p>Thử thay đổi từ khóa hoặc bộ lọc để tìm tài khoản phù hợp.</p><button className="ws-button" onClick={reset}>Xóa bộ lọc</button></div> : <>
         <div className="ws-table-scroll"><table className="ws-table"><thead><tr><th>Tài khoản</th><th>Liên hệ</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>{result.data.map(row=><tr key={row.userId}>
-          <td><div className="ws-table-person"><Avatar name={row.fullName || row.userName}/><div><button className="ws-name-button" onClick={()=>setDialog({mode:"detail",id:row.userId})}>{row.fullName || row.userName}</button><span>@{row.userName}{row.userId===account.userId && " · Bạn"}</span></div></div></td>
+          <td><div className="ws-table-person"><Avatar name={row.fullName || row.userName} src={row.avatarUrl}/><div><button className="ws-name-button" onClick={()=>setDialog({mode:"detail",id:row.userId})}>{row.fullName || row.userName}</button><span>@{row.userName}{row.userId===account.userId && " · Bạn"}</span></div></div></td>
           <td><div className="ws-contact"><span>{row.email}</span><small>{row.phone || "Chưa cập nhật SĐT"}</small></div></td>
           <td><span className={`ws-role role-${row.roleId}`}>{roleNames[row.roleId]}</span></td><td><Badge active={row.active}/></td>
           <td><div className="ws-row-actions"><button onClick={()=>setDialog({mode:"detail",id:row.userId})} aria-label={`Xem ${row.userName}`}>Xem</button><button onClick={()=>setDialog({mode:"edit",id:row.userId})} aria-label={`Sửa ${row.userName}`}>Sửa</button><button disabled={row.userId===account.userId} onClick={()=>setDialog({mode:"status",id:row.userId})} aria-label={`${row.active ? "Khóa" : "Mở khóa"} ${row.userName}`}>{row.active ? "Khóa" : "Mở khóa"}</button><button className="destructive" disabled={row.userId===account.userId} onClick={()=>setDialog({mode:"delete",id:row.userId})} aria-label={`Xóa ${row.userName}`}>Xóa</button></div></td>
         </tr>)}</tbody></table></div>
       </>}
-      <footer className="ws-pagination"><span>{!loading && !error && result.total>0 ? `${page*size+1}–${Math.min((page+1)*size,result.total)} / ${result.total} tài khoản` : "Danh sách tài khoản"}</span><div><label>Hiển thị <select aria-label="Số dòng mỗi trang" value={size} onChange={event=>{setSize(Number(event.target.value));setPage(0);}}><option value={10}>10</option><option value={20}>20</option><option value={50}>50</option></select></label><button className="ws-button" disabled={loading || page===0} onClick={()=>setPage(page-1)}>Trước</button><span>Trang {page+1} / {Math.max(1,result.totalPages)}</span><button className="ws-button" disabled={loading || page+1>=result.totalPages} onClick={()=>setPage(page+1)}>Sau</button></div></footer>
+      {!error && result.data.length>0 && <Pagination page={page} size={size} total={result.total} totalPages={result.totalPages} disabled={loading} onPage={setPage}/>}
     </section>
     {dialog && <AccountDialog key={`${dialog.mode}-${dialog.id}`} {...dialog} currentId={account.userId} onClose={()=>setDialog(null)} onSaved={saved}/>}
   </>;

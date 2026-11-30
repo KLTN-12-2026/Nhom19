@@ -4,6 +4,8 @@ import authApi from "../api/authApi";
 import { clearSession } from "../utils/authSession";
 import { Avatar, roleNames } from "../components/ui/Workspace";
 import NotificationBell from "../components/common/NotificationBell";
+import AiAssistantLauncher from "../components/common/AiAssistantLauncher";
+import AppFooter from "../components/common/AppFooter";
 import "./Workspace.css";
 
 export default function MainLayout() {
@@ -14,7 +16,7 @@ export default function MainLayout() {
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [menu,setMenu]=useState(false);
-  const title=location.pathname==="/maintenance-schedules/calendar" ? "Lịch bảo trì & sửa chữa" : location.pathname==="/maintenance-schedules" ? "Kế hoạch bảo trì" : location.pathname.startsWith("/maintenance-requests") ? "Yêu cầu sửa chữa" : location.pathname.startsWith("/catalogs") ? "Danh mục & vị trí" : location.pathname.startsWith("/accounts") ? "Quản lý tài khoản" : location.pathname==="/profile" ? "Hồ sơ cá nhân" : location.pathname==="/devices/lookup" ? "Tra cứu thiết bị" : location.pathname.startsWith("/devices/") ? "Chi tiết thiết bị" : location.pathname==="/devices" ? "Thiết bị" : "Tổng quan";
+  const title=location.pathname==="/audit-logs" ? "Nhật ký hoạt động" : location.pathname.startsWith("/ai/sessions") ? "Cuộc trò chuyện AI" : location.pathname==="/maintenance-schedules/calendar" ? "Lịch bảo trì & sửa chữa" : location.pathname==="/maintenance-schedules" ? "Kế hoạch bảo trì" : location.pathname.startsWith("/maintenance-requests") ? "Yêu cầu sửa chữa" : location.pathname.startsWith("/catalogs") ? "Danh mục & vị trí" : location.pathname.startsWith("/accounts") ? "Quản lý tài khoản" : location.pathname==="/profile" ? "Hồ sơ cá nhân" : location.pathname==="/devices/lookup" ? "Tra cứu thiết bị" : location.pathname.startsWith("/devices/") ? "Chi tiết thiết bị" : location.pathname==="/devices" ? "Thiết bị" : "Tổng quan";
   async function logout() {
     setBusy(true); setError("");
     try { await authApi.logout(); clearSession(); navigate("/login",{replace:true}); }
@@ -38,6 +40,7 @@ export default function MainLayout() {
         {[1,3].includes(account.roleId) && <NavLink to="/maintenance-schedules/calendar"><span aria-hidden="true">▦</span>Lịch bảo trì & sửa chữa</NavLink>}
         {account.roleId===2 && <NavLink to="/catalogs"><span aria-hidden="true">▥</span>Danh mục & vị trí</NavLink>}
         {account.roleId===2 && <NavLink to="/accounts"><span aria-hidden="true">♙</span>Quản lý tài khoản</NavLink>}
+        {account.roleId===2 && <NavLink to="/audit-logs"><span aria-hidden="true">☷</span>Nhật ký hoạt động</NavLink>}
         <NavLink to="/profile"><span aria-hidden="true">◉</span>Hồ sơ cá nhân</NavLink>
       </nav>
       <div className="ws-sidebar-bottom"><div className="ws-sidebar-user"><Avatar name={account.fullName || account.userName} src={account.avatarUrl}/><div><strong>{account.fullName || account.userName}</strong><span>{roleNames[account.roleId]}</span></div></div>
@@ -50,7 +53,8 @@ export default function MainLayout() {
         <div className="ws-topbar-actions"><NotificationBell key={account.userId}/><Link to="/profile" className="ws-topbar-user"><div><strong>{account.fullName || account.userName}</strong><span>{roleNames[account.roleId]}</span></div><Avatar name={account.fullName || account.userName} src={account.avatarUrl}/></Link></div>
       </header>
       <main className="ws-content"><Outlet context={context}/></main>
-      <footer className="ws-footer">© {new Date().getFullYear()} NexMaint AI <span>Quản lý tập trung. Vận hành hiệu quả.</span></footer>
+      <AppFooter/>
     </div>
+    <AiAssistantLauncher key={account.userId} account={account}/>
   </div>;
 }

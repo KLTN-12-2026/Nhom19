@@ -10,8 +10,28 @@ export function deviceError(error) {
 }
 export function Loading(){return <div className="ws-empty" role="status">Đang tải dữ liệu…</div>;}
 export function ErrorBox({message,onRetry}){return <div className="ws-empty" role="alert"><p>{message}</p>{onRetry && <button className="ws-button" onClick={onRetry}>Thử lại</button>}</div>;}
-export function Pagination({page,size,total,totalPages,onPage,onSize,disabled=false}) {
-  return <footer className="ws-pagination"><span>{total>0 ? `${page*size+1}–${Math.min((page+1)*size,total)} / ${total} kết quả` : "0 kết quả"}</span><div>{onSize && <label>Hiển thị <select aria-label="Số dòng mỗi trang" value={size} onChange={event=>onSize(Number(event.target.value))}><option value="10">10</option><option value="20">20</option><option value="50">50</option></select></label>}<button className="ws-button" disabled={disabled || page===0} onClick={()=>onPage(page-1)}>Trước</button><span>Trang {page+1} / {Math.max(1,totalPages || 0)}</span><button className="ws-button" disabled={disabled || page+1>=(totalPages || 0)} onClick={()=>onPage(page+1)}>Sau</button></div></footer>;
+export const PAGE_SIZE = 10;
+export function Pagination({page,size=PAGE_SIZE,total,totalPages,onPage,disabled=false}) {
+  if(!total || page*size>=total)return null;
+  const last=Math.max(1,totalPages || Math.ceil(total/size));
+  const current=page+1;
+  const start=Math.max(2,Math.min(current,last-2));
+  const numbers=[...new Set([1,start,start+1,last].filter(value=>value>=1 && value<=last))].sort((a,b)=>a-b);
+  return <footer className="ws-pagination">
+    <span>{page*size+1}–{Math.min((page+1)*size,total)} / {total} kết quả</span>
+    <nav className="ws-pagination-pages" aria-label="Phân trang">
+      <button type="button" className="ws-button ws-pagination-arrow" aria-label="Trang trước" title="Trang trước" disabled={disabled || page===0} onClick={()=>onPage(page-1)}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+      </button>
+      {numbers.map((number,index)=><span className="ws-pagination-item" key={number}>
+        {index>0 && number-numbers[index-1]>1 && <span className="ws-pagination-gap" aria-hidden="true">…</span>}
+        <button type="button" className={`ws-button ws-pagination-number${number===current ? " is-current" : ""}`} aria-label={`Trang ${number}`} aria-current={number===current ? "page" : undefined} disabled={disabled} onClick={()=>{if(number!==current)onPage(number-1);}}>{number}</button>
+      </span>)}
+      <button type="button" className="ws-button ws-pagination-arrow" aria-label="Trang sau" title="Trang sau" disabled={disabled || current>=last} onClick={()=>onPage(page+1)}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+      </button>
+    </nav>
+  </footer>;
 }
 export function DeviceIdentity({device}) {return <div className="device-identity"><span className="device-symbol" aria-hidden="true">▤</span><div><Link to={`/devices/${device.id}`}>{device.name}</Link><span>{device.code}</span></div></div>;}
 export async function loadOptions(fetcher, params={}) {

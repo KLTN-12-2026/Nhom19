@@ -26,6 +26,11 @@ import java.util.stream.Collectors;
 public class GlobalHandler extends ResponseEntityExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalHandler.class);
 
+    @ExceptionHandler(AiProviderException.class)
+    public ResponseEntity<Object> handleAiProvider(AiProviderException exception, WebRequest request) {
+        return error(exception.getStatus(), exception.getMessage(), request);
+    }
+
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<Object> handleBadCredentials(WebRequest request) {
         return error(HttpStatus.UNAUTHORIZED, "Invalid identifier or password", request);

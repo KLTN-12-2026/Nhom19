@@ -11,7 +11,8 @@ public class MaintenanceSchedule {
     @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id;
     @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="equipment_id",nullable=false)
     private Device device;
-    @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="template_id") private ChecklistTemplate template;
+    // Retain the legacy column for existing databases; current plans do not use checklist templates.
+    @Column(name="template_id",insertable=false,updatable=false) private Long legacyTemplateId;
     @Column(name="created_by",nullable=false) private Long createdBy;
     @Column(name="preferred_technician_id") private Long preferredTechnicianId;
     @Column(nullable=false,length=200) private String name;
@@ -28,9 +29,9 @@ public class MaintenanceSchedule {
 
     protected MaintenanceSchedule() { }
     public MaintenanceSchedule(Device device,long createdBy) { this.device=device; this.createdBy=createdBy; }
-    public void configure(String name,String description,ChecklistTemplate template,Long preferredTechnicianId,
+    public void configure(String name,String description,Long preferredTechnicianId,
                           int intervalValue,IntervalUnit intervalUnit,Instant nextDueAt) {
-        this.name=name; this.description=description; this.template=template;
+        this.name=name; this.description=description;
         this.preferredTechnicianId=preferredTechnicianId;
         if (this.intervalValue!=intervalValue || this.intervalUnit!=intervalUnit || !nextDueAt.equals(this.nextDueAt)) {
             this.anchorDueAt=nextDueAt; this.occurrenceIndex=0;
@@ -43,7 +44,6 @@ public class MaintenanceSchedule {
     @PreUpdate void onUpdate() { updatedAt=Instant.now(); }
     public Long getId() { return id; }
     public Device getDevice() { return device; }
-    public ChecklistTemplate getTemplate() { return template; }
     public Long getCreatedBy() { return createdBy; }
     public Long getPreferredTechnicianId() { return preferredTechnicianId; }
     public String getName() { return name; }

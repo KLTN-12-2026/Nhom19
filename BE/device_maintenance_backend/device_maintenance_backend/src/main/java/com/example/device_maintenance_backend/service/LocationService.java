@@ -15,11 +15,13 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @Transactional(readOnly = true)
 public class LocationService {
+    private final AuditLogService auditLog;
     private final LocationRepository locations;
     private final DeviceRepository equipment;
     private final DeviceService devices;
 
-    public LocationService(LocationRepository locations, DeviceRepository equipment, DeviceService devices) {
+    public LocationService(LocationRepository locations, DeviceRepository equipment, DeviceService devices,AuditLogService auditLog) {
+        this.auditLog=auditLog;
         this.locations = locations;
         this.equipment = equipment;
         this.devices = devices;
@@ -68,8 +70,11 @@ public class LocationService {
         var location = requireForUpdate(locationId);
         if (!location.isActive()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Location is inactive");
         var device = devices.requireDeviceForUpdate(deviceId);
+        var before=auditLog.snapshot(device);
         device.moveTo(location);
-        return DeviceResponseDTO.from(equipment.saveAndFlush(device));
+        var saved=equipment.saveAndFlush(device);
+        auditLog.record(saved,before,"Điều chuyển thiết bị",null);
+        return DeviceResponseDTO.from(saved);
     }
 
     private Location requireForUpdate(long id) {

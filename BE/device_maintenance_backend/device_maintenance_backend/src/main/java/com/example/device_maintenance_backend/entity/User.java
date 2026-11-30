@@ -10,6 +10,13 @@ public class User {
     @Column(name = "user_id")
     private Long userId;
 
+    @Column(name = "ai_preferred_name", length = 100)
+    private String aiPreferredName;
+    @Column(name = "ai_name_updated_at")
+    private java.time.Instant aiNameUpdatedAt;
+    public String getAiPreferredName() { return aiPreferredName; }
+    public java.time.Instant getAiNameUpdatedAt() { return aiNameUpdatedAt; }
+
     @Column(name = "user_name", nullable = false, unique = true, length = 64)
     private String userName;
 

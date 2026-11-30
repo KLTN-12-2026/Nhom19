@@ -18,7 +18,7 @@ public class LocationController {
 
     @GetMapping
     public SuccessResponse<List<LocationResponseDTO>> list(@RequestParam(required = false) Boolean active,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
         return SuccessResponse.paged("Locations retrieved", locations.list(active, page, size));
     }
 

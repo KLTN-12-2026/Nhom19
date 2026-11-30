@@ -19,8 +19,12 @@ import Catalogs from "../pages/Catalogs";
 import CategoryDetail from "../pages/Catalogs/CategoryDetail";
 import Maintenance from "../pages/Maintenance";
 import RequestDetail from "../pages/Maintenance/RequestDetail";
+import CreateRequest from "../pages/Maintenance/CreateRequest";
+import AiSessions from "../pages/AiSessions";
+import AiSessionDetail from "../pages/AiSessions/AiSessionDetail";
 import Schedules from "../pages/Schedules";
 import MaintenanceCalendar from "../pages/Schedules/Calendar";
+import AuditLogs from "../pages/AuditLogs";
 
 export default function AppRoutes() {
   return (
@@ -39,10 +43,14 @@ export default function AppRoutes() {
           <Route path="/devices/:id" element={<DeviceDetail />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/accounts" element={<Accounts />} />
+          <Route path="/audit-logs" element={<AuditLogs />} />
           <Route path="/catalogs" element={<Catalogs />} />
           <Route path="/catalogs/categories/:id" element={<CategoryDetail />} />
           <Route path="/maintenance-requests" element={<Maintenance />} />
+          <Route path="/maintenance-requests/new" element={<CreateRequest />} />
           <Route path="/maintenance-requests/:id" element={<RequestDetail />} />
+          <Route path="/ai/sessions" element={<AiSessions />} />
+          <Route path="/ai/sessions/:id" element={<AiSessionDetail />} />
           <Route path="/maintenance-schedules" element={<Schedules />} />
           <Route path="/maintenance-schedules/calendar" element={<MaintenanceCalendar />} />
         </Route>

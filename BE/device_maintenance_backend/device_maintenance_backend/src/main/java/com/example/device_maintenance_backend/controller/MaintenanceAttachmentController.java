@@ -20,7 +20,7 @@ public class MaintenanceAttachmentController {
 
     @GetMapping
     public SuccessResponse<List<MaintenanceAttachmentResponseDTO>> list(@PathVariable long id,Authentication auth,
-            @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+            @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="10") int size) {
         return SuccessResponse.paged("Request attachments",attachments.list(id,MaintenanceActor.from(auth),page,size));
     }
     @PostMapping(consumes=MediaType.MULTIPART_FORM_DATA_VALUE) @ResponseStatus(HttpStatus.CREATED)

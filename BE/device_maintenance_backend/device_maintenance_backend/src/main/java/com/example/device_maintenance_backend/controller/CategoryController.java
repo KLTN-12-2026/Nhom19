@@ -27,7 +27,7 @@ public class CategoryController {
 
     @GetMapping
     public SuccessResponse<List<CategoryResponseDTO>> list(@RequestParam(required = false) Boolean active,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
         return SuccessResponse.paged("Categories retrieved", categories.list(active, page, size));
     }
 

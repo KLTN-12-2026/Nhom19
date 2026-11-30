@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getSession } from "../../utils/authSession";
+import AppFooter from "../../components/common/AppFooter";
 import "./Home.css";
 
 function Icon({name}) {
@@ -22,14 +23,14 @@ function SystemIllustration() {
 
 const features=[
   {icon:"equipment",tag:"TÀI SẢN",title:"Hiểu rõ từng thiết bị",description:"Tập trung mã tài sản, vị trí, tài liệu kỹ thuật và lịch sử bảo trì. Thông tin cần thiết luôn ở cùng một nơi.",color:"blue"},
-  {icon:"tool",tag:"SỬA CHỮA",title:"Theo sát từng yêu cầu",description:"Gửi sự cố, phân công kỹ thuật viên, cập nhật tiến độ và trao đổi trong suốt quá trình xử lý.",color:"amber"},
-  {icon:"calendar",tag:"KẾ HOẠCH",title:"Chủ động lịch bảo trì",description:"Lập kế hoạch định kỳ, theo dõi công việc đến hạn và sử dụng checklist để kiểm tra nhất quán.",color:"green"},
+  {icon:"tool",tag:"SỬA CHỮA",title:"Theo sát từng yêu cầu",description:"Gửi sự cố, phân công kỹ thuật viên, cập nhật tiến độ và kết quả xử lý.",color:"amber"},
+  {icon:"calendar",tag:"KẾ HOẠCH",title:"Chủ động lịch bảo trì",description:"Lập kế hoạch định kỳ, theo dõi công việc đến hạn và ghi nhận kết quả thực hiện.",color:"green"},
   {icon:"qr",tag:"TRA CỨU",title:"Tìm đúng, thao tác nhanh",description:"Nhập mã thiết bị hoặc quét QR bằng camera để mở thông tin tài sản, tài liệu và các nội dung liên quan.",color:"violet"},
 ];
 const roles=[
   {icon:"shield",name:"Quản trị viên",subtitle:"Điều phối và quản lý",items:["Quản lý tài khoản và thiết bị","Phân công kỹ thuật viên phụ trách","Theo dõi tiến độ và kết quả bảo trì"],color:"blue"},
   {icon:"user",name:"Người dùng",subtitle:"Gửi yêu cầu và theo dõi",items:["Tra cứu thông tin thiết bị","Gửi và theo dõi yêu cầu sửa chữa","Xác nhận kết quả, đánh giá dịch vụ"],color:"violet"},
-  {icon:"tool",name:"Kỹ thuật viên",subtitle:"Tiếp nhận và xử lý",items:["Theo dõi công việc được giao","Cập nhật tiến độ và checklist","Ghi nhận kết quả sửa chữa"],color:"green"},
+  {icon:"tool",name:"Kỹ thuật viên",subtitle:"Tiếp nhận và xử lý",items:["Theo dõi công việc được giao","Cập nhật tiến độ sửa chữa","Ghi nhận kết quả sửa chữa"],color:"green"},
 ];
 
 export default function Home() {
@@ -55,12 +56,12 @@ export default function Home() {
 
       <section className="home-section home-container" id="features"><div className="home-section-heading"><span className="home-section-kicker">CÔNG VIỆC RÕ RÀNG HƠN</span><h2>Mọi thông tin cần thiết,<br/>trong cùng một hệ thống.</h2><p>Tổ chức thiết bị, yêu cầu và lịch bảo trì theo đúng cách đội ngũ của bạn làm việc.</p></div><div className="home-features">{features.map(feature=><article key={feature.title}><span className={`home-feature-icon ${feature.color}`}><Icon name={feature.icon}/></span><span className="home-feature-tag">{feature.tag}</span><h3>{feature.title}</h3><p>{feature.description}</p></article>)}</div></section>
 
-      <section className="home-workflow-section" id="workflow"><div className="home-container home-workflow-grid"><div className="home-section-heading"><span className="home-section-kicker">TỪ SỰ CỐ ĐẾN GIẢI PHÁP</span><h2>Một quy trình chung.<br/>Phối hợp liền mạch.</h2><p>Mỗi người nắm rõ công việc của mình, mỗi yêu cầu đều có tiến trình để theo dõi.</p><Link className="home-inline-link" to={workspacePath}>Khám phá không gian làm việc</Link></div><div className="home-workflow">{[["Ghi nhận sự cố","Người dùng mô tả vấn đề, chọn thiết bị và gửi hình ảnh liên quan.","equipment"],["Phối hợp xử lý","Kỹ thuật viên tiếp nhận, cập nhật tiến độ và trao đổi trực tiếp trên yêu cầu.","tool"],["Xác nhận hoàn tất","Kiểm tra kết quả sửa chữa, gửi đánh giá và lưu lại lịch sử của thiết bị.","check"]].map(([title,description,icon])=><article key={title}><span><Icon name={icon}/></span><div><h3>{title}</h3><p>{description}</p></div></article>)}</div></div></section>
+      <section className="home-workflow-section" id="workflow"><div className="home-container home-workflow-grid"><div className="home-section-heading"><span className="home-section-kicker">TỪ SỰ CỐ ĐẾN GIẢI PHÁP</span><h2>Một quy trình chung.<br/>Phối hợp liền mạch.</h2><p>Mỗi người nắm rõ công việc của mình, mỗi yêu cầu đều có tiến trình để theo dõi.</p><Link className="home-inline-link" to={workspacePath}>Khám phá không gian làm việc</Link></div><div className="home-workflow">{[["Ghi nhận sự cố","Người dùng mô tả vấn đề, chọn thiết bị và gửi hình ảnh liên quan.","equipment"],["Phối hợp xử lý","Kỹ thuật viên tiếp nhận, cập nhật tiến độ và ghi nhận kết quả sửa chữa.","tool"],["Xác nhận hoàn tất","Kiểm tra kết quả sửa chữa, gửi đánh giá và lưu lại lịch sử của thiết bị.","check"]].map(([title,description,icon])=><article key={title}><span><Icon name={icon}/></span><div><h3>{title}</h3><p>{description}</p></div></article>)}</div></div></section>
 
       <section className="home-section home-container" id="roles"><div className="home-section-heading centered"><span className="home-section-kicker">ĐÚNG NGƯỜI, ĐÚNG CÔNG VIỆC</span><h2>Không gian riêng cho từng vai trò.</h2><p>Cùng phối hợp trên một nền tảng, với thông tin và thao tác phù hợp.</p></div><div className="home-roles">{roles.map(role=><article key={role.name}><span className={`home-feature-icon ${role.color}`}><Icon name={role.icon}/></span><h3>{role.name}</h3><p>{role.subtitle}</p><ul>{role.items.map(item=><li key={item}><Icon name="check"/>{item}</li>)}</ul></article>)}</div></section>
 
       <section className="home-container home-cta-wrap"><div className="home-cta"><div><span className="home-section-kicker">BẮT ĐẦU NGÀY LÀM VIỆC</span><h2>Sẵn sàng cho một ngày vận hành hiệu quả?</h2><p>Đăng nhập bằng tài khoản do quản trị viên cấp để bắt đầu.</p></div><Link to={workspacePath} className="home-button primary">{session?.accessToken ? "Vào hệ thống" : "Đăng nhập ngay"}</Link></div></section>
     </main>
-    <footer className="home-footer"><div className="home-container"><Link to="/" className="home-brand"><span><Icon name="bolt"/></span>NexMaint <b>AI</b></Link><p>Quản lý tập trung. Vận hành hiệu quả.</p><div><span>© {new Date().getFullYear()} NexMaint AI</span><a href="#home-main">Về đầu trang</a></div></div></footer>
+    <AppFooter variant="public" workspacePath={workspacePath}/>
   </div>;
 }

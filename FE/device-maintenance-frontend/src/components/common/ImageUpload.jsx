@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-export default function ImageUpload({ label, upload, onUploaded, disabled = false }) {
+export default function ImageUpload({ label, upload, onUploaded, disabled = false, children, variant = "avatar" }) {
+  const inputRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -21,5 +22,18 @@ export default function ImageUpload({ label, upload, onUploaded, disabled = fals
       setError(({400: "Ảnh không hợp lệ. Chọn PNG/JPEG tối đa 4096 px mỗi chiều.", 413: "Ảnh vượt quá 5 MB.", 403: "Bạn không có quyền cập nhật ảnh."})[failure.response?.status] || "Không thể tải ảnh lên. Vui lòng thử lại.");
     } finally { setBusy(false); }
   }
-  return <div className="ws-image-upload"><label>{busy ? "Đang tải ảnh…" : label}<input type="file" aria-label={label} accept="image/png,image/jpeg" disabled={disabled || busy} onChange={change}/></label><p>PNG/JPEG · tối đa 5 MB · tối đa 4096 px mỗi chiều</p>{error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}</div>;
+  return <div className={`ws-image-upload${children ? ` ws-${variant}-upload` : ""}`}>
+    {children ? <>
+      <button type="button" className={`ws-${variant}-upload-trigger`} aria-label={label} title={label} aria-busy={busy} disabled={disabled || busy} onClick={() => inputRef.current?.click()}>
+        {children}
+        {variant === "avatar" && <span className="ws-avatar-upload-overlay" aria-hidden="true">{busy ? "…" : "+"}</span>}
+      </button>
+      <input ref={inputRef} type="file" aria-label={variant === "device" ? "Chọn ảnh thiết bị" : "Chọn ảnh đại diện"} accept="image/png,image/jpeg" disabled={disabled || busy} onChange={change} hidden/>
+      {busy && <p role="status">Đang tải ảnh…</p>}
+    </> : <>
+      <label>{busy ? "Đang tải ảnh…" : label}<input type="file" aria-label={label} accept="image/png,image/jpeg" disabled={disabled || busy} onChange={change}/></label>
+      <p>PNG/JPEG · tối đa 5 MB · tối đa 4096 px mỗi chiều</p>
+    </>}
+    {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
+  </div>;
 }

@@ -33,7 +33,7 @@ public class MaintenanceFeedbackController {
     }
     @GetMapping("/technicians/{id}/feedbacks")
     public SuccessResponse<List<MaintenanceFeedbackResponseDTO>> list(@PathVariable long id,Authentication auth,
-            @RequestParam(required=false) Integer rating,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+            @RequestParam(required=false) Integer rating,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="10") int size) {
         return SuccessResponse.paged("Technician feedback retrieved",feedbacks.list(id,rating,page,size,MaintenanceActor.from(auth)));
     }
 }

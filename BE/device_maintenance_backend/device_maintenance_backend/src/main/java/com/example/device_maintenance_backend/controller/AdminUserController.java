@@ -44,7 +44,7 @@ public class AdminUserController {
             @RequestParam(required = false) Boolean active,
             @RequestParam(required = false) Boolean available,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "10") int size) {
         return SuccessResponse.paged("Accounts retrieved", accounts.search(search, roleId, active, available, page, size));
     }
 

@@ -70,19 +70,22 @@ public class SecurityConfig {
         var locationWrites = PathPatternRequestMatcher.withDefaults().matcher(ApiPaths.V1 + "/locations/**");
         var equipmentMove = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.PATCH, ApiPaths.V1 + "/equipment/{id}/location");
         var equipmentRoutes = PathPatternRequestMatcher.withDefaults().matcher(ApiPaths.V1 + "/equipment/**");
+        var auditRoutes = PathPatternRequestMatcher.withDefaults().matcher(ApiPaths.V1 + "/audit-logs/**");
         var maintenanceRoutes = PathPatternRequestMatcher.withDefaults().matcher(ApiPaths.V1 + "/maintenance-requests/**");
         var scheduleReads = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, ApiPaths.V1 + "/maintenance-schedules/**");
         var scheduleRoutes = PathPatternRequestMatcher.withDefaults().matcher(ApiPaths.V1 + "/maintenance-schedules/**");
-        var templateReads = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, ApiPaths.V1 + "/checklist-templates/**");
-        var templateRoutes = PathPatternRequestMatcher.withDefaults().matcher(ApiPaths.V1 + "/checklist-templates/**");
         var technicianRoutes = PathPatternRequestMatcher.withDefaults().matcher(ApiPaths.V1 + "/technicians/**");
         var costRoutes = PathPatternRequestMatcher.withDefaults().matcher(ApiPaths.V1 + "/maintenance-costs/**");
         var notificationRoutes = PathPatternRequestMatcher.withDefaults().matcher(ApiPaths.V1 + "/notifications/**");
-        var commentRoutes = PathPatternRequestMatcher.withDefaults().matcher(ApiPaths.V1 + "/maintenance-comments/**");
         var me = PathPatternRequestMatcher.withDefaults().matcher(ApiPaths.V1 + "/auth/me/**");
         var avatarRead = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, ApiPaths.V1 + "/accounts/{id}/avatar");
         var dashboardRead = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET,ApiPaths.V1+"/dashboard");
         var logout = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, ApiPaths.V1 + "/auth/logout");
+        var createAiSession = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, ApiPaths.V1 + "/ai/sessions");
+        var aiSessionReads = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, ApiPaths.V1 + "/ai/sessions/**");
+        var aiWorkflow = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, ApiPaths.V1 + "/ai/sessions/{sessionId}/*");
+        var aiAttachments = PathPatternRequestMatcher.withDefaults().matcher(ApiPaths.V1 + "/ai/sessions/{sessionId}/attachments/**");
+        var sendAiMessage = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, ApiPaths.V1 + "/ai/sessions/{sessionId}/messages");
         var bearerChallenge = new BearerTokenAuthenticationEntryPoint();
         AuthenticationEntryPoint unauthorized = (request, response, exception) -> {
             bearerChallenge.commence(request, response, exception);
@@ -108,11 +111,13 @@ public class SecurityConfig {
                         ApiPaths.V1 + "/equipment/**",
                         ApiPaths.V1 + "/maintenance-requests/**",
                         ApiPaths.V1 + "/maintenance-schedules/**",
-                        ApiPaths.V1 + "/checklist-templates/**",
                         ApiPaths.V1 + "/technicians/**",
                         ApiPaths.V1 + "/maintenance-costs/**",
                         ApiPaths.V1 + "/notifications/**",
-                        ApiPaths.V1 + "/maintenance-comments/**",
+                        ApiPaths.V1 + "/ai/sessions",
+                        ApiPaths.V1 + "/ai/sessions/{sessionId}/messages",
+                        ApiPaths.V1 + "/ai/sessions/{sessionId}/attachments/**",
+                        ApiPaths.V1 + "/ai/sessions/{sessionId}/diagnosis", ApiPaths.V1 + "/ai/sessions/{sessionId}/self-resolve", ApiPaths.V1 + "/ai/sessions/{sessionId}/repair-request",
                         ApiPaths.V1 + "/auth/logout"))
                 .exceptionHandling(errors -> errors
                         .accessDeniedHandler((request, response, exception) ->
@@ -122,13 +127,16 @@ public class SecurityConfig {
                                     || categoryWrites.matches(request)
                                     || locationWrites.matches(request) || equipmentMove.matches(request)
                                     || equipmentRoutes.matches(request)
+                                    || auditRoutes.matches(request)
                                     || maintenanceRoutes.matches(request)
                                     || scheduleRoutes.matches(request)
-                                    || templateRoutes.matches(request)
                                     || technicianRoutes.matches(request)
                                     || costRoutes.matches(request)
                                     || notificationRoutes.matches(request)
-                                    || commentRoutes.matches(request)
+                                    || createAiSession.matches(request)
+                                    || aiSessionReads.matches(request)
+                                    || aiWorkflow.matches(request) || aiAttachments.matches(request)
+                                    || sendAiMessage.matches(request)
                                     || me.matches(request) || avatarRead.matches(request) || dashboardRead.matches(request) || logout.matches(request)) {
                                 unauthorized.commence(request, response, exception);
                             } else {
@@ -146,10 +154,15 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, ApiPaths.V1 + "/auth/password-reset/request",
                                 ApiPaths.V1 + "/auth/password-reset/verify", ApiPaths.V1 + "/auth/password-reset/complete").permitAll()
                         .requestMatchers(avatarRead).authenticated()
+                        .requestMatchers(createAiSession).hasAnyRole("USER", "TECHNICIAN")
+                        .requestMatchers(aiSessionReads).hasAnyRole("USER", "TECHNICIAN")
+                        .requestMatchers(aiWorkflow).hasAnyRole("USER", "TECHNICIAN")
+                        .requestMatchers(aiAttachments).hasAnyRole("USER", "TECHNICIAN")
+                        .requestMatchers(sendAiMessage).hasAnyRole("USER", "TECHNICIAN")
+                        .requestMatchers(auditRoutes).hasRole("ADMIN")
                         .requestMatchers(dashboardRead).hasAnyRole("ADMIN","USER","TECHNICIAN")
                         .requestMatchers(adminUsers).hasRole("ADMIN")
                         .requestMatchers(notificationRoutes).hasAnyRole("ADMIN", "USER", "TECHNICIAN")
-                        .requestMatchers(commentRoutes).hasAnyRole("ADMIN", "USER", "TECHNICIAN")
                         .requestMatchers(HttpMethod.GET, ApiPaths.V1 + "/equipment/{id}/cost-summary",
                                 ApiPaths.V1 + "/devices/{id}/cost-summary").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, ApiPaths.V1 + "/maintenance-requests/{id}/confirm-with-feedback").hasRole("USER")
@@ -164,10 +177,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, ApiPaths.V1 + "/technicians", ApiPaths.V1 + "/technicians/available",ApiPaths.V1+"/technicians/daily-capacity").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, ApiPaths.V1 + "/technicians/{id}/specializations").hasRole("ADMIN")
                         .requestMatchers(technicianRoutes).hasAnyRole("ADMIN", "TECHNICIAN")
-                        .requestMatchers(HttpMethod.GET, ApiPaths.V1 + "/maintenance-requests/{id}/checklist").hasAnyRole("ADMIN", "TECHNICIAN")
-                        .requestMatchers(HttpMethod.PUT, ApiPaths.V1 + "/maintenance-requests/{id}/checklist").hasRole("TECHNICIAN")
-                        .requestMatchers(templateReads).hasAnyRole("ADMIN", "TECHNICIAN")
-                        .requestMatchers(templateRoutes).hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET,ApiPaths.V1+"/maintenance-requests/creation-availability").hasRole("USER")
                         .requestMatchers(maintenanceRoutes).hasAnyRole("ADMIN", "USER", "TECHNICIAN")
                         .requestMatchers(HttpMethod.GET,ApiPaths.V1+"/maintenance-schedules/calendar").hasAnyRole("USER","TECHNICIAN")

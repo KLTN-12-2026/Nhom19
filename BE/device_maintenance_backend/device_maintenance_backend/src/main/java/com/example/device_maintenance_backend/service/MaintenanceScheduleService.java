@@ -22,15 +22,13 @@ import java.util.stream.Collectors;
 @Service
 @Transactional(readOnly=true)
 public class MaintenanceScheduleService {
+    private final AuditLogService auditLog;
     private static final int MAX_CALENDAR_EVENTS=5000;
     private static final Set<MaintenanceRequest.Status> FINISHED=EnumSet.of(MaintenanceRequest.Status.COMPLETED,
             MaintenanceRequest.Status.CANCELLED,MaintenanceRequest.Status.SELF_RESOLVED);
     private final MaintenanceScheduleRepository schedules;
     private final MaintenanceRequestRepository requests;
     private final MaintenanceStatusHistoryRepository history;
-    private final ChecklistTemplateRepository templates;
-    private final ChecklistTemplateItemRepository templateItems;
-    private final MaintenanceChecklistItemRepository checklist;
     private final UserRepository users;
     private final DeviceService devices;
     private final Clock clock;
@@ -38,17 +36,23 @@ public class MaintenanceScheduleService {
     private final TechnicianWorkloadService workload;
 
     public MaintenanceScheduleService(MaintenanceScheduleRepository schedules,MaintenanceRequestRepository requests,
-            MaintenanceStatusHistoryRepository history,ChecklistTemplateRepository templates,
-            ChecklistTemplateItemRepository templateItems,MaintenanceChecklistItemRepository checklist,
-            UserRepository users,DeviceService devices,Clock maintenanceScheduleClock,NotificationPublisher notifications,TechnicianWorkloadService workload) {
-        this.schedules=schedules; this.requests=requests; this.history=history; this.templates=templates;
-        this.templateItems=templateItems; this.checklist=checklist; this.users=users; this.devices=devices; this.clock=maintenanceScheduleClock;
+            MaintenanceStatusHistoryRepository history,
+            UserRepository users,DeviceService devices,Clock maintenanceScheduleClock,NotificationPublisher notifications,TechnicianWorkloadService workload,AuditLogService auditLog) {
+        this.auditLog=auditLog;
+        this.schedules=schedules; this.requests=requests; this.history=history;
+        this.users=users; this.devices=devices; this.clock=maintenanceScheduleClock;
         this.notifications=notifications;
         this.workload=workload;
     }
 
     private MaintenanceRequestResponseDTO requestResponse(MaintenanceRequest request) {
         return MaintenanceRequestResponseDTO.from(request,request.getTechnicianId()==null ? null : users.findById(request.getTechnicianId()).orElse(null),null);
+    }
+
+    private MaintenanceScheduleResponseDTO response(MaintenanceSchedule schedule) {
+        return MaintenanceScheduleResponseDTO.from(schedule,
+                schedule.getPreferredTechnicianId()==null ? null : users.findById(schedule.getPreferredTechnicianId()).orElse(null),
+                users.findById(schedule.getCreatedBy()).orElse(null));
     }
 
     public Page<MaintenanceScheduleResponseDTO> list(Status status,Long equipmentId,int page,int size) {
@@ -59,12 +63,12 @@ public class MaintenanceScheduleService {
             if (equipmentId!=null) parts.add(cb.equal(root.get("device").get("id"),equipmentId));
             return cb.and(parts.toArray(Predicate[]::new));
         };
-        return schedules.findAll(filter,pageable(page,size)).map(MaintenanceScheduleResponseDTO::from);
+        return schedules.findAll(filter,pageable(page,size)).map(this::response);
     }
 
     public MaintenanceScheduleResponseDTO detail(long id) {
         validateId(id);
-        return MaintenanceScheduleResponseDTO.from(schedules.findById(id).orElseThrow(this::missing));
+        return response(schedules.findById(id).orElseThrow(this::missing));
     }
 
     @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
@@ -73,14 +77,18 @@ public class MaintenanceScheduleService {
         Device device=devices.requireDeviceForUpdate(input.equipmentId());
         usable(device);
         var schedule=new MaintenanceSchedule(device,actor.userId());
+        var before=Map.<String,String>of();
         configure(schedule,input);
-        return MaintenanceScheduleResponseDTO.from(schedules.saveAndFlush(schedule));
+        var saved=schedules.saveAndFlush(schedule);
+        auditLog.record(saved,before,"Tạo kế hoạch bảo trì",actor);
+        return response(saved);
     }
 
     @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public MaintenanceScheduleResponseDTO update(long id,MaintenanceScheduleRequestDTO input,MaintenanceActor actor) {
         admin(actor);
         var schedule=locked(id);
+        var before=auditLog.snapshot(schedule);
         if (schedule.getStatus()==Status.INACTIVE) conflict("Stopped schedules cannot be edited");
         if (!schedule.getDevice().getId().equals(input.equipmentId())) conflict("Create a new schedule to change equipment");
         usable(devices.requireDeviceForUpdate(input.equipmentId()));
@@ -89,7 +97,9 @@ public class MaintenanceScheduleService {
             conflict("This occurrence already has a maintenance request");
         }
         configure(schedule,input);
-        return MaintenanceScheduleResponseDTO.from(schedules.saveAndFlush(schedule));
+        var saved=schedules.saveAndFlush(schedule);
+        auditLog.record(saved,before,"Cập nhật kế hoạch bảo trì",actor);
+        return response(saved);
     }
 
     @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
@@ -97,6 +107,7 @@ public class MaintenanceScheduleService {
         admin(actor);
         if (status==Status.INACTIVE) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Use DELETE to stop a schedule");
         var schedule=locked(id);
+        var before=auditLog.snapshot(schedule);
         if (schedule.getStatus()==Status.INACTIVE) conflict("Stopped schedules cannot be reactivated");
         if (status==Status.ACTIVE) {
             usable(devices.requireDeviceForUpdate(schedule.getDevice().getId()));
@@ -104,15 +115,19 @@ public class MaintenanceScheduleService {
                     schedule.getNextDueAt().atZone(TechnicianWorkloadService.ZONE).toLocalDate(),schedule.getId());
         }
         schedule.setStatus(status);
-        return MaintenanceScheduleResponseDTO.from(schedules.saveAndFlush(schedule));
+        var saved=schedules.saveAndFlush(schedule);
+        auditLog.record(saved,before,"Đổi trạng thái kế hoạch",actor);
+        return response(saved);
     }
 
     @Transactional
     public void deactivate(long id,MaintenanceActor actor) {
         admin(actor);
         var schedule=locked(id);
+        var before=auditLog.snapshot(schedule);
         schedule.setStatus(Status.INACTIVE);
         schedules.saveAndFlush(schedule);
+        auditLog.record(schedule,before,"Ngừng kế hoạch bảo trì",actor);
     }
 
     public record Generation(MaintenanceRequestResponseDTO request,boolean created) { }
@@ -121,6 +136,7 @@ public class MaintenanceScheduleService {
     public Generation generate(long id,GenerateScheduleRequestDTO input,MaintenanceActor actor) {
         admin(actor);
         var schedule=locked(id);
+        var before=auditLog.snapshot(schedule);
         Instant occurrence=input==null ? schedule.getNextDueAt() : input.scheduledFor();
         return generateLocked(schedule,occurrence,actor.userId(),input==null);
     }
@@ -128,6 +144,7 @@ public class MaintenanceScheduleService {
     @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public boolean generateDue(long id,Instant cutoff) {
         var schedule=locked(id);
+        var before=auditLog.snapshot(schedule);
         if (schedule.getStatus()!=Status.ACTIVE || schedule.getNextDueAt().isAfter(cutoff)) return false;
         return generateLocked(schedule,schedule.getNextDueAt(),null,true).created();
     }
@@ -135,7 +152,7 @@ public class MaintenanceScheduleService {
     private Generation generateLocked(MaintenanceSchedule schedule,Instant occurrence,Long changedBy,boolean dueOnly) {
         var existing=requests.findByScheduleIdAndScheduledFor(schedule.getId(),occurrence);
         if (existing.isPresent()) {
-            // Recover a legacy/reset pointer without recreating the occurrence or its checklist.
+            // Recover a legacy/reset pointer without recreating the occurrence.
             if (schedule.getStatus()==Status.ACTIVE && occurrence.equals(schedule.getNextDueAt())) advance(schedule);
             return new Generation(requestResponse(existing.get()),false);
         }
@@ -143,7 +160,6 @@ public class MaintenanceScheduleService {
         if (!occurrence.equals(schedule.getNextDueAt())) conflict("scheduledFor must match the next due occurrence");
         if (dueOnly && occurrence.isAfter(clock.instant())) conflict("Schedule is not due yet; supply scheduledFor to generate it early");
         usable(devices.requireDeviceForUpdate(schedule.getDevice().getId()));
-        if (schedule.getTemplate()!=null) template(schedule.getTemplate().getId(),schedule.getDevice());
         var workDay=occurrence.atZone(TechnicianWorkloadService.ZONE).toLocalDate();
         if(workDay.isBefore(workload.today()))workDay=workload.today();
         Long technicianId=eligiblePreferred(schedule.getPreferredTechnicianId());
@@ -156,22 +172,20 @@ public class MaintenanceScheduleService {
         var request=requests.saveAndFlush(generated);
         history.saveAndFlush(new MaintenanceStatusHistory(request,changedBy,null,null,
                 "Preventive request generated from schedule #"+schedule.getId()));
-        if (schedule.getTemplate()!=null) {
-            var copies=templateItems.findForSnapshot(schedule.getTemplate().getId()).stream()
-                    .map(item -> new MaintenanceChecklistItem(request,item)).toList();
-            checklist.saveAllAndFlush(copies);
-        }
         advance(schedule);
         notifications.requestChanged(request,NotificationEventType.PREVENTIVE_REQUEST_CREATED,changedBy,null);
+        auditLog.record(request,Map.of(),"Tạo công việc bảo trì",changedBy==null?null:auditLog.actor(changedBy));
         return new Generation(requestResponse(request),true);
     }
 
     private void advance(MaintenanceSchedule schedule) {
+        var before=auditLog.snapshot(schedule);
         try {
             Instant next=ScheduleRecurrence.at(schedule.getAnchorDueAt(),Math.addExact(schedule.getOccurrenceIndex(),1),
                     schedule.getIntervalValue(),schedule.getIntervalUnit());
             schedule.advance(next);
             schedules.saveAndFlush(schedule);
+            auditLog.record(schedule,before,"Chuyển kỳ bảo trì",null);
         } catch(DateTimeException|ArithmeticException exception) {
             conflict("Next occurrence is outside the supported date range");
         }
@@ -252,7 +266,7 @@ public class MaintenanceScheduleService {
                     equipmentId==null ? cb.conjunction() : cb.equal(root.get("device").get("id"),equipmentId));
         };
         var result=schedules.findAll(filter,pageable(page,size));
-        if (result.isEmpty()) return result.map(s -> new MaintenanceScheduleDueResponseDTO(MaintenanceScheduleResponseDTO.from(s),s.getNextDueAt(),false));
+        if (result.isEmpty()) return result.map(s -> new MaintenanceScheduleDueResponseDTO(response(s),s.getNextDueAt(),false));
         var ids=result.getContent().stream().map(MaintenanceSchedule::getId).toList();
         var open=overdue ? requests.earliestOpenBefore(ids,FINISHED,to) : requests.earliestOpenBetween(ids,FINISHED,from,to);
         var dueDates=open.stream().collect(Collectors.toMap(MaintenanceRequestRepository.DueOccurrence::getScheduleId,
@@ -262,7 +276,7 @@ public class MaintenanceScheduleService {
             boolean planned=s.getStatus()==Status.ACTIVE && !s.getDevice().isDeleted() && s.getDevice().getStatus()!=DeviceStatus.RETIRED
                     && s.getNextDueAt().isBefore(to) && (overdue || !s.getNextDueAt().isBefore(from));
             if (planned && (due==null || s.getNextDueAt().isBefore(due))) due=s.getNextDueAt();
-            return new MaintenanceScheduleDueResponseDTO(MaintenanceScheduleResponseDTO.from(s),due,dueDates.containsKey(s.getId()));
+            return new MaintenanceScheduleDueResponseDTO(response(s),due,dueDates.containsKey(s.getId()));
         });
     }
 
@@ -273,18 +287,13 @@ public class MaintenanceScheduleService {
         } catch(DateTimeException|ArithmeticException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Recurrence is outside the supported date range");
         }
-        ChecklistTemplate template=input.templateId()==null ? null : template(input.templateId(),schedule.getDevice());
         if (input.preferredTechnicianId()!=null) users.findById(input.preferredTechnicianId())
                 .filter(u -> u.isActive() && !u.isDeleted() && u.getRole().getRoleId()==3L)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,"Preferred technician is invalid"));
         if(input.preferredTechnicianId()!=null && schedule.getStatus()==Status.ACTIVE) {
             workload.requirePlannedSlot(input.preferredTechnicianId(),input.nextDueAt().atZone(TechnicianWorkloadService.ZONE).toLocalDate(),schedule.getId());
         }
-        schedule.configure(input.name(),input.description(),template,input.preferredTechnicianId(),input.intervalValue(),input.intervalUnit(),input.nextDueAt());
-    }
-    private ChecklistTemplate template(long id,Device device) {
-        return templates.findForSnapshot(id).filter(t -> t.isActive() && t.getCategory().getId().equals(device.getCategory().getId()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,"Checklist template is inactive, missing or belongs to another category"));
+        schedule.configure(input.name(),input.description(),input.preferredTechnicianId(),input.intervalValue(),input.intervalUnit(),input.nextDueAt());
     }
     private Long eligiblePreferred(Long id) {
         if (id==null) return null;

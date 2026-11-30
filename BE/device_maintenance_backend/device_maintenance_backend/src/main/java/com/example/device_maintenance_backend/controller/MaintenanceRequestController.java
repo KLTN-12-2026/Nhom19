@@ -29,20 +29,22 @@ public class MaintenanceRequestController {
     public SuccessResponse<List<MaintenanceRequestResponseDTO>> list(Authentication auth,
             @RequestParam(required=false) String search, @RequestParam(required=false) Status status,
             @RequestParam(required=false) Long equipmentId,
+            @RequestParam(required=false) String equipmentName,
             @RequestParam(required=false) RequestType requestType,
-            @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size) {
+            @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="10") int size) {
         return SuccessResponse.paged("Maintenance requests retrieved",requests.list(MaintenanceActor.from(auth),false,
-                search,status,equipmentId,requestType,page,size));
+                search,status,equipmentId,requestType,page,size,equipmentName));
     }
 
     @GetMapping("/my")
     public SuccessResponse<List<MaintenanceRequestResponseDTO>> mine(Authentication auth,
             @RequestParam(required=false) String search, @RequestParam(required=false) Status status,
             @RequestParam(required=false) Long equipmentId,
+            @RequestParam(required=false) String equipmentName,
             @RequestParam(required=false) RequestType requestType,
-            @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size) {
+            @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="10") int size) {
         return SuccessResponse.paged("My maintenance requests",requests.list(MaintenanceActor.from(auth),true,
-                search,status,equipmentId,requestType,page,size));
+                search,status,equipmentId,requestType,page,size,equipmentName));
     }
 
     @GetMapping("/{id}")
@@ -109,7 +111,7 @@ public class MaintenanceRequestController {
 
     @GetMapping("/{id}/timeline")
     public SuccessResponse<List<MaintenanceTimelineResponseDTO>> timeline(@PathVariable long id,Authentication auth,
-            @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+            @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="10") int size) {
         return SuccessResponse.paged("Maintenance timeline",requests.timeline(id,MaintenanceActor.from(auth),page,size));
     }
 

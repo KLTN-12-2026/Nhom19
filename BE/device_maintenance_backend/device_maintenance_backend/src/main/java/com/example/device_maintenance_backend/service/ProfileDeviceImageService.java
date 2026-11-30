@@ -15,13 +15,15 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @Transactional(readOnly = true)
 public class ProfileDeviceImageService {
+    private final AuditLogService auditLog;
     private final UploadedImageRepository images;
     private final UserRepository users;
     private final DeviceService devices;
     private final ImageReaderService reader;
 
     public ProfileDeviceImageService(UploadedImageRepository images, UserRepository users,
-                                     DeviceService devices, ImageReaderService reader) {
+                                     DeviceService devices, ImageReaderService reader,AuditLogService auditLog) {
+        this.auditLog=auditLog;
         this.images = images;
         this.users = users;
         this.devices = devices;
@@ -32,10 +34,12 @@ public class ProfileDeviceImageService {
     public AccountResponseDTO uploadAvatar(long userId, MultipartFile file) {
         var user = users.findForUpdate(userId).orElseThrow(this::missing);
         var image = images.saveAndFlush(reader.read(file));
+        var before=auditLog.snapshot(user);
         String previous = user.getAvatarId();
         user.setAvatarId(image.getId());
         users.saveAndFlush(user);
         removePrevious(previous);
+        auditLog.record(user,before,"Đổi ảnh đại diện",auditLog.actor(userId));
         return AccountResponseDTO.from(user);
     }
 
@@ -48,10 +52,12 @@ public class ProfileDeviceImageService {
     public DeviceResponseDTO uploadDeviceImage(long id, MultipartFile file) {
         var device = devices.requireDeviceForUpdate(id);
         var image = images.saveAndFlush(reader.read(file));
+        var before=auditLog.snapshot(device);
         String previous = device.getImageId();
         device.setImageId(image.getId());
         images.flush();
         removePrevious(previous);
+        auditLog.record(device,before,"Đổi ảnh thiết bị",null);
         return DeviceResponseDTO.from(device);
     }
 

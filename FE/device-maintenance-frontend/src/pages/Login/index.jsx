@@ -149,7 +149,6 @@ export default function Login() {
           </section>
         </div>
       </main>
-      <footer className="login-page-footer">© {new Date().getFullYear()} NexMaint AI<span>Hệ thống quản lý thiết bị & bảo trì thông minh</span></footer>
     </div>
   );
 }

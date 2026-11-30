@@ -1,0 +1,20 @@
+CREATE TABLE audit_logs (
+ id bigint NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ occurred_at datetime(6) NOT NULL,
+ actor_id bigint NULL,
+ actor_name varchar(150) NOT NULL,
+ actor_username varchar(64) NOT NULL,
+ actor_role varchar(20) NOT NULL,
+ category varchar(20) NOT NULL,
+ action varchar(120) NOT NULL,
+ entity_id bigint NOT NULL,
+ entity_name varchar(255) NOT NULL,
+ device_name varchar(200) NULL,
+ owner_name varchar(150) NULL,
+ summary varchar(1000) NOT NULL,
+ before_values LONGTEXT NOT NULL,
+ after_values LONGTEXT NOT NULL,
+ INDEX idx_audit_time(occurred_at,id),
+ INDEX idx_audit_actor(actor_id,occurred_at),
+ INDEX idx_audit_entity(category,entity_id,occurred_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

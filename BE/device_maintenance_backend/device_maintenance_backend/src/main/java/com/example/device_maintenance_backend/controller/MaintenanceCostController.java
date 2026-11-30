@@ -23,7 +23,7 @@ public class MaintenanceCostController {
     public SuccessResponse<List<MaintenanceCostResponseDTO>> list(@PathVariable long id,Authentication auth,
             @RequestParam(required=false) Status status,@RequestParam(required=false) CostType costType,
             @RequestParam(required=false) Instant from,@RequestParam(required=false) Instant to,
-            @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+            @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="10") int size) {
         return SuccessResponse.paged("Maintenance costs retrieved",costs.list(id,MaintenanceActor.from(auth),status,costType,from,to,page,size));
     }
     @PostMapping("/maintenance-requests/{id}/costs") @ResponseStatus(HttpStatus.CREATED)

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import authApi from "../../api/authApi";
-import technicianApi from "../../api/technicianApi";
 import ImageUpload from "../../components/common/ImageUpload";
 import ChangePasswordDialog from "./ChangePasswordDialog";
 import { getSession, saveSession } from "../../utils/authSession";
@@ -17,17 +16,6 @@ export default function Profile() {
   const [passwordDialog,setPasswordDialog]=useState(false);
   const changed=form.fullName!==(account.fullName || "") || form.email!==(account.email || "") || form.phone!==(account.phone || "");
   function change(event) {setForm({...form,[event.target.name]:event.target.value});setSuccess("");}
-  async function toggleAvailability() {
-    setBusy(true);setError("");setSuccess("");
-    try {
-      const response=await technicianApi.availability(account.userId,!account.available);
-      const updated={...account,available:response.data.data.available};
-      const session=getSession();
-      if(session)saveSession({...session,user:updated},Boolean(window.localStorage.getItem("nexmaint.session")));
-      setAccount(updated);
-      setSuccess(updated.available ? "Đã bật sẵn sàng nhận việc." : "Đã tạm ngừng nhận việc mới.");
-    }catch(failure){setError(errorMessage(failure));}finally{setBusy(false);}
-  }
   async function submit(event) {
     event.preventDefault(); setError("");setSuccess("");
     if (!form.fullName.trim() || !form.email.trim()) {setError("Vui lòng nhập họ tên và email.");return;}
@@ -44,16 +32,15 @@ export default function Profile() {
   return <>
     <PageHeading eyebrow="TÀI KHOẢN CỦA TÔI" title="Hồ sơ cá nhân"><button className="ws-button" disabled={busy} onClick={()=>setPasswordDialog(true)}>Đổi mật khẩu</button></PageHeading>
     <div className="ws-profile-grid">
-      <aside className="ws-card ws-profile-card"><div className="ws-profile-cover"/><Avatar name={account.fullName || account.userName} src={account.avatarUrl} large/>
+      <aside className="ws-card ws-profile-card"><div className="ws-profile-cover"/>
         <ImageUpload label="Đổi ảnh đại diện" disabled={busy} upload={authApi.uploadAvatar} onUploaded={updated=>{
           const session=getSession();
           if(session)saveSession({...session,user:updated},Boolean(window.localStorage.getItem("nexmaint.session")));
           setAccount(updated);
-        }}/>
+        }}><Avatar name={account.fullName || account.userName} src={account.avatarUrl} large/></ImageUpload>
         <h2>{account.fullName || account.userName}</h2><p>@{account.userName}</p><span className="ws-role">{roleNames[account.roleId]}</span>
         <div className="ws-profile-status"><Badge active={account.active}/></div>
-        <dl className="ws-summary"><div><dt>Mã tài khoản</dt><dd>#{account.userId}</dd></div><div><dt>Vai trò</dt><dd>{roleNames[account.roleId]}</dd></div>{account.roleId===3 && <div><dt>Nhận công việc</dt><dd>{account.available ? "Sẵn sàng" : "Chưa sẵn sàng"}</dd></div>}</dl>
-        {account.roleId===3 && <div className="ws-profile-note"><button type="button" className="ws-button primary" disabled={busy || !account.active} onClick={toggleAvailability}>{account.available ? "Tạm ngừng nhận việc" : "Bật sẵn sàng nhận việc"}</button></div>}
+        <dl className="ws-summary"><div><dt>Vai trò</dt><dd>{roleNames[account.roleId]}</dd></div>{account.roleId===3 && <div><dt>Nhận công việc</dt><dd>{account.available ? "Sẵn sàng" : "Chưa sẵn sàng"}</dd></div>}</dl>
       </aside>
       <section className="ws-card"><header className="ws-card-heading"><h2>Thông tin cá nhân</h2></header>
         <form onSubmit={submit} className="ws-form">

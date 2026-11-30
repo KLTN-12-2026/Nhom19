@@ -20,24 +20,24 @@ import java.util.*;
 @Service
 @Transactional(readOnly = true)
 public class MaintenanceRequestService {
+    private final AuditLogService auditLog;
     public enum Action { SELF_RESOLVE, ESCALATE, ACCEPT, CONFIRM, REOPEN, CANCEL }
     private final MaintenanceRequestRepository requests;
     private final MaintenanceStatusHistoryRepository history;
     private final UserRepository users;
     private final DeviceService devices;
-    private final MaintenanceChecklistItemRepository checklist;
     private final NotificationPublisher notifications;
     private final TechnicianWorkloadService workload;
     private final AutomaticMaintenanceService automaticMaintenance;
 
     public MaintenanceRequestService(MaintenanceRequestRepository requests, MaintenanceStatusHistoryRepository history,
-                                     UserRepository users, DeviceService devices,MaintenanceChecklistItemRepository checklist,
-                                     NotificationPublisher notifications,TechnicianWorkloadService workload,AutomaticMaintenanceService automaticMaintenance) {
+                                     UserRepository users, DeviceService devices,
+                                     NotificationPublisher notifications,TechnicianWorkloadService workload,AutomaticMaintenanceService automaticMaintenance,AuditLogService auditLog) {
+        this.auditLog=auditLog;
         this.requests=requests;
         this.history=history;
         this.users=users;
         this.devices=devices;
-        this.checklist=checklist;
         this.notifications=notifications;
         this.workload=workload;this.automaticMaintenance=automaticMaintenance;
     }
@@ -50,7 +50,8 @@ public class MaintenanceRequestService {
         automaticMaintenance.requireRepairAllowed(actor.userId());
         if (device.getStatus()==DeviceStatus.RETIRED) conflict("Retired equipment cannot receive new requests");
         var request=new MaintenanceRequest(device,actor.userId(),input.title(),input.description());
-        return saveEvent(request,actor,null,null,"Request created",NotificationEventType.REQUEST_CREATED);
+        var before=Map.<String,String>of();
+        return saveEvent(request,actor,null,null,"Request created",NotificationEventType.REQUEST_CREATED,before);
     }
 
     public MaintenanceRequestResponseDTO detail(long id, MaintenanceActor actor) {
@@ -85,9 +86,15 @@ public class MaintenanceRequestService {
 
     public Page<MaintenanceRequestResponseDTO> list(MaintenanceActor actor, boolean mine, String search,
             Status status, Long equipmentId, RequestType requestType, int page, int size) {
+        return list(actor,mine,search,status,equipmentId,requestType,page,size,null);
+    }
+
+    public Page<MaintenanceRequestResponseDTO> list(MaintenanceActor actor, boolean mine, String search,
+            Status status, Long equipmentId, RequestType requestType, int page, int size,String equipmentName) {
         if (mine) requireRole(actor,Role.USER,Role.TECHNICIAN);
         validatePage(page,size);
-        if ((equipmentId!=null && equipmentId<=0) || (search!=null && search.length()>254)) {
+        if ((equipmentId!=null && equipmentId<=0) || (search!=null && search.length()>254)
+                || (equipmentName!=null && equipmentName.length()>200)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid search parameters");
         }
         Specification<MaintenanceRequest> filter=(root,query,cb) -> {
@@ -102,6 +109,11 @@ public class MaintenanceRequestService {
             }
             if (status!=null) predicates.add(cb.equal(root.get("status"),status));
             if (equipmentId!=null) predicates.add(cb.equal(root.get("device").get("id"),equipmentId));
+            if(equipmentName!=null && !equipmentName.isBlank()) {
+                String term="%"+equipmentName.strip().toLowerCase(Locale.ROOT).replace("\\","\\\\")
+                        .replace("%","\\%").replace("_","\\_")+"%";
+                predicates.add(cb.like(cb.lower(root.get("device").get("name")),term,'\\'));
+            }
             if (requestType!=null) predicates.add(cb.equal(root.get("requestType"),requestType));
             if (search!=null && !search.isBlank()) {
                 String term="%"+search.strip().toLowerCase(Locale.ROOT).replace("\\","\\\\")
@@ -122,13 +134,14 @@ public class MaintenanceRequestService {
     public MaintenanceRequestResponseDTO update(long id, UpdateMaintenanceRequestDTO input, MaintenanceActor actor) {
         requireRole(actor,Role.USER);
         var request=locked(id,actor);
+        var before=auditLog.snapshot(request);
         requireState(request,Status.CREATED,Status.AI_DIAGNOSED,Status.PENDING);
         if (Objects.equals(request.getTitle(),input.title()) && Objects.equals(request.getDescription(),input.description())) {
             return response(request);
         }
         var old=request.getStatus();
         request.updateIssue(input.title(),input.description());
-        return saveEvent(request,actor,old,request.getTechnicianId(),"Issue details updated",NotificationEventType.REQUEST_UPDATED);
+        return saveEvent(request,actor,old,request.getTechnicianId(),"Issue details updated",NotificationEventType.REQUEST_UPDATED,before);
     }
 
     @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
@@ -139,6 +152,7 @@ public class MaintenanceRequestService {
             case CONFIRM,CANCEL -> requireRole(actor,Role.ADMIN,Role.USER);
         }
         var request=locked(id,actor);
+        var before=auditLog.snapshot(request);
         // Resident repair requests are closed or cancelled by their requester, never by dispatch.
         if(request.getRequesterId()!=null && (action==Action.CONFIRM || action==Action.CANCEL)) {
             requireRole(actor,Role.USER);
@@ -192,13 +206,14 @@ public class MaintenanceRequestService {
             case REOPEN -> NotificationEventType.REQUEST_REOPENED;
             case CANCEL -> NotificationEventType.REQUEST_CANCELLED;
         };
-        return saveEvent(request,actor,old,oldTech,message(action.name(),note),event);
+        return saveEvent(request,actor,old,oldTech,message(action.name(),note),event,before);
     }
 
     @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public MaintenanceRequestResponseDTO assign(long id, AssignMaintenanceRequestDTO input, boolean reassign, MaintenanceActor actor) {
         requireRole(actor,Role.ADMIN);
         var request=locked(id,actor);
+        var before=auditLog.snapshot(request);
         Status old=request.getStatus();
         Long oldTech=request.getTechnicianId();
         if (reassign) {
@@ -221,13 +236,14 @@ public class MaintenanceRequestService {
         request.assign(input.technicianId());
         request.scheduleWork(day);
         return saveEvent(request,actor,old,oldTech,message(reassign ? "Technician reassigned" : "Technician assigned",input.note()),
-                reassign ? NotificationEventType.REQUEST_REASSIGNED : NotificationEventType.REQUEST_ASSIGNED);
+                reassign ? NotificationEventType.REQUEST_REASSIGNED : NotificationEventType.REQUEST_ASSIGNED,before);
     }
 
     @Transactional
     public MaintenanceRequestResponseDTO progress(long id, MaintenanceStatusRequestDTO input, MaintenanceActor actor) {
         requireRole(actor,Role.TECHNICIAN);
         var request=locked(id,actor);
+        var before=auditLog.snapshot(request);
         requireAssigned(request,actor);
         Status old=request.getStatus();
         boolean allowed=(input.status()==Status.IN_PROGRESS && (old==Status.ACCEPTED || old==Status.ON_HOLD))
@@ -235,21 +251,19 @@ public class MaintenanceRequestService {
         if (!allowed) conflict("Invalid progress transition");
         request.progress(input.status());
         return saveEvent(request,actor,old,request.getTechnicianId(),message("Progress updated",input.note()),
-                input.status()==Status.IN_PROGRESS ? NotificationEventType.REQUEST_IN_PROGRESS : NotificationEventType.REQUEST_ON_HOLD);
+                input.status()==Status.IN_PROGRESS ? NotificationEventType.REQUEST_IN_PROGRESS : NotificationEventType.REQUEST_ON_HOLD,before);
     }
 
     @Transactional
     public MaintenanceRequestResponseDTO resolve(long id, ResolveMaintenanceRequestDTO input, MaintenanceActor actor) {
         requireRole(actor,Role.TECHNICIAN);
         var request=locked(id,actor);
+        var before=auditLog.snapshot(request);
         requireAssigned(request,actor);
         requireState(request,Status.IN_PROGRESS,Status.ON_HOLD);
-        if (checklist.findByRequestIdOrderBySortOrderAsc(id).stream().anyMatch(MaintenanceChecklistItem::isBlocking)) {
-            conflict("Complete all required checklist items before resolving");
-        }
         Status old=request.getStatus();
         request.resolve(input.actualCause(),input.resolution());
-        return saveEvent(request,actor,old,request.getTechnicianId(),message("Repair resolved",input.note()),NotificationEventType.REQUEST_RESOLVED);
+        return saveEvent(request,actor,old,request.getTechnicianId(),message("Repair resolved",input.note()),NotificationEventType.REQUEST_RESOLVED,before);
     }
 
     public Page<MaintenanceTimelineResponseDTO> timeline(long id, MaintenanceActor actor, int page, int size) {
@@ -280,11 +294,24 @@ public class MaintenanceRequestService {
     }
 
     private MaintenanceRequestResponseDTO saveEvent(MaintenanceRequest request, MaintenanceActor actor,
-            Status old, Long oldTech, String note,NotificationEventType event) {
+            Status old, Long oldTech, String note,NotificationEventType event,Map<String,String> before) {
         requests.saveAndFlush(request);
         history.saveAndFlush(new MaintenanceStatusHistory(request,actor.userId(),old,oldTech,note));
         notifications.requestChanged(request,event,actor.userId(),oldTech);
+        auditLog.record(request,before,auditAction(event),actor);
         return response(request);
+    }
+
+    private String auditAction(NotificationEventType event) {
+        return switch(event){
+            case REQUEST_CREATED -> "Tạo yêu cầu"; case REQUEST_UPDATED -> "Sửa nội dung yêu cầu";
+            case REQUEST_ESCALATED -> "Gửi yêu cầu sửa chữa"; case REQUEST_ASSIGNED -> "Phân công kỹ thuật viên";
+            case REQUEST_REASSIGNED -> "Đổi kỹ thuật viên"; case REQUEST_ACCEPTED -> "Tiếp nhận công việc";
+            case REQUEST_IN_PROGRESS -> "Bắt đầu xử lý"; case REQUEST_ON_HOLD -> "Tạm dừng xử lý";
+            case REQUEST_RESOLVED -> "Báo sửa xong"; case REQUEST_COMPLETED -> "Xác nhận hoàn tất";
+            case REQUEST_REOPENED -> "Mở lại yêu cầu"; case REQUEST_CANCELLED -> "Hủy yêu cầu";
+            case REQUEST_SELF_RESOLVED -> "Xác nhận tự xử lý"; default -> event.name();
+        };
     }
 
     private MaintenanceRequestResponseDTO response(MaintenanceRequest request) {

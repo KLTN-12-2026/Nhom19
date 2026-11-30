@@ -93,21 +93,6 @@ public class NotificationPublisher {
         publish(roles,actorId,request,event,title,"Yêu cầu #"+request.getId()+": "+title+".");
     }
 
-    public void commentChanged(MaintenanceRequest request,NotificationEventType event,Long actorId) {
-        var roles=new HashMap<Long,Long>();
-        for(Long id:users.findActiveAdminIds()) roles.put(id,2L);
-        add(roles,request.getResidentId(),1L);
-        add(roles,request.getTechnicianId(),3L);
-        String title=switch(event) {
-            case COMMENT_CREATED -> "Nội dung trao đổi mới";
-            case COMMENT_UPDATED -> "Đã chỉnh sửa nội dung trao đổi";
-            case COMMENT_DELETED -> "Đã xóa nội dung trao đổi";
-            default -> throw new IllegalArgumentException("Not a comment event");
-        };
-        // Keep private conversation text out of notifications and the public status timeline.
-        publish(roles,actorId,request,event,title,"Yêu cầu #"+request.getId()+": "+title+".");
-    }
-
     private void publish(Map<Long,Long> roles,Long actorId,MaintenanceRequest request,NotificationEventType event,String title,String content) {
         publish(roles,actorId,request,event,title,content,Map.of());
     }

@@ -21,12 +21,12 @@ public class TechnicianController {
     @GetMapping
     public SuccessResponse<List<TechnicianResponseDTO>> list(Authentication auth,@RequestParam(required=false) String search,
             @RequestParam(required=false) Boolean active,@RequestParam(required=false) Boolean available,
-            @RequestParam(required=false) Long categoryId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+            @RequestParam(required=false) Long categoryId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="10") int size) {
         return SuccessResponse.paged("Technicians retrieved",technicians.list(search,active,available,categoryId,false,page,size,MaintenanceActor.from(auth)));
     }
     @GetMapping("/available")
     public SuccessResponse<List<TechnicianResponseDTO>> available(Authentication auth,@RequestParam(required=false) String search,
-            @RequestParam(required=false) Long categoryId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+            @RequestParam(required=false) Long categoryId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="10") int size) {
         return SuccessResponse.paged("Available technicians",technicians.list(search,null,null,categoryId,true,page,size,MaintenanceActor.from(auth)));
     }
     @GetMapping("/{id}")
@@ -42,7 +42,7 @@ public class TechnicianController {
             @RequestParam(required=false) String search,@RequestParam(required=false) Status status,
             @RequestParam(required=false) RequestType requestType,
             @RequestParam(required=false) Long equipmentId,@RequestParam(required=false) Instant from,@RequestParam(required=false) Instant to,
-            @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+            @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="10") int size) {
         return SuccessResponse.paged("Technician tasks",technicians.tasks(id,MaintenanceActor.from(auth),search,status,requestType,equipmentId,from,to,page,size));
     }
     @GetMapping("/{id}/performance")

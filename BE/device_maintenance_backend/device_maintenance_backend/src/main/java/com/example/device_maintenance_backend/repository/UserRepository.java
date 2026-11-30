@@ -12,6 +12,11 @@ import java.util.Optional;
 import java.util.List;
 
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("update User u set u.aiPreferredName=:name, u.aiNameUpdatedAt=:at where u.userId=:id "
+            + "and (u.aiNameUpdatedAt is null or u.aiNameUpdatedAt<=:at)")
+    int rememberAiName(@Param("id") long userId,@Param("name") String name,@Param("at") java.time.Instant at);
+
     Optional<User> findByUserName(String userName);
 
     Optional<User> findByEmail(String email);

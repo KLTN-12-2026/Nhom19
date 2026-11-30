@@ -12,7 +12,6 @@ import java.util.Optional;
 public interface MaintenanceScheduleRepository extends JpaRepository<MaintenanceSchedule,Long>,JpaSpecificationExecutor<MaintenanceSchedule> {
     List<MaintenanceSchedule> findByPreferredTechnicianIdAndStatus(long technicianId,MaintenanceSchedule.Status status);
     List<MaintenanceSchedule> findByDeviceOwnerUserIdAndStatus(long ownerId,MaintenanceSchedule.Status status);
-    boolean existsByTemplateIdAndStatusNot(long templateId,MaintenanceSchedule.Status status);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from MaintenanceSchedule s where s.id=:id")
     Optional<MaintenanceSchedule> findForUpdate(@Param("id") long id);

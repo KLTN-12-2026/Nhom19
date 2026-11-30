@@ -14,12 +14,14 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @Transactional(readOnly=true)
 public class MaintenanceAttachmentService {
+    private final AuditLogService auditLog;
     private final MaintenanceRequestService requests;
     private final MaintenanceAttachmentRepository attachments;
     private final MaintenanceAttachmentContentRepository contents;
     private final MaintenanceFileReader files;
     public MaintenanceAttachmentService(MaintenanceRequestService requests,MaintenanceAttachmentRepository attachments,
-                                        MaintenanceAttachmentContentRepository contents,MaintenanceFileReader files) {
+                                        MaintenanceAttachmentContentRepository contents,MaintenanceFileReader files,AuditLogService auditLog) {
+        this.auditLog=auditLog;
         this.requests=requests;
         this.attachments=attachments;
         this.contents=contents;
@@ -36,10 +38,12 @@ public class MaintenanceAttachmentService {
     @Transactional
     public MaintenanceAttachmentResponseDTO upload(long id,MaintenanceActor actor,MultipartFile file) {
         var request=requests.locked(id,actor);
+        var before=auditLog.snapshot(request);
         requests.checkAttachmentWrite(request,actor);
         var data=files.read(file);
         var attachment=attachments.saveAndFlush(new MaintenanceAttachment(request,actor.userId(),data.name(),data.mimeType(),data.bytes().length));
         contents.saveAndFlush(new MaintenanceAttachmentContent(attachment,data.bytes()));
+        auditLog.record(request,before,"Tải tệp bằng chứng",actor,AuditLogService.values("Tệp đính kèm",attachment.getFileName(),"Định dạng",data.mimeType()));
         return MaintenanceAttachmentResponseDTO.from(attachment);
     }
 
@@ -55,11 +59,13 @@ public class MaintenanceAttachmentService {
     @Transactional
     public void delete(long id,long attachmentId,MaintenanceActor actor) {
         var request=requests.locked(id,actor);
+        var before=auditLog.snapshot(request);
         var attachment=requireAttachment(id,attachmentId);
         requests.checkAttachmentDelete(request,attachment.getUploadedBy(),actor);
         contents.deleteById(attachmentId);
         attachment.softDelete();
         attachments.saveAndFlush(attachment);
+        auditLog.record(request,before,"Xóa tệp đính kèm",actor,AuditLogService.values("Tệp đã xóa",attachment.getFileName()));
     }
 
     private MaintenanceAttachment requireAttachment(long id,long attachmentId) {

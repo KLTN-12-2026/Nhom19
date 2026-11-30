@@ -17,7 +17,7 @@ public class NotificationController {
     @GetMapping
     public SuccessResponse<List<NotificationResponseDTO>> list(Authentication auth,@RequestParam(required=false) Boolean unread,
             @RequestParam(required=false) String eventType,@RequestParam(required=false) Long requestId,@RequestParam(required=false) Long scheduleId,
-            @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+            @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="10") int size) {
         return SuccessResponse.paged("Notifications retrieved",notifications.list(owner(auth),unread,eventType,requestId,scheduleId,page,size));
     }
     @GetMapping("/unread-count")

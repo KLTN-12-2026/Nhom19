@@ -22,7 +22,7 @@ axiosClient.interceptors.request.use((config) => {
 
 axiosClient.interceptors.response.use(response => {
   const {method,url=""}=response.config;
-  if (["post","put","patch","delete"].includes(method) && /^\/api\/v1\/(maintenance-requests|maintenance-schedules|maintenance-costs|maintenance-comments)(\/|$)/.test(url)) {
+  if (["post","put","patch","delete"].includes(method) && /^\/api\/v1\/(maintenance-requests|maintenance-schedules|maintenance-costs)(\/|$)/.test(url)) {
     window.dispatchEvent(new Event("notifications:changed"));
   }
   if (["post","put","patch","delete"].includes(method) && /^\/api\/v1\/(devices|equipment|technicians)(\/|$)/.test(url)) {

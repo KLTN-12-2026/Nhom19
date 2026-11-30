@@ -12,9 +12,10 @@ import java.io.IOException;
 
 @Service
 public class ImageReaderService {
-    public UploadedImage read(MultipartFile file) {
+    public UploadedImage read(MultipartFile file) { return read(file,5 * 1024 * 1024); }
+    public UploadedImage read(MultipartFile file,long maxBytes) {
         if (file == null || file.isEmpty()) throw invalid();
-        if (file.getSize() > 5 * 1024 * 1024) {
+        if (file.getSize() > maxBytes) {
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Image must not exceed 5 MB");
         }
         try (var input = ImageIO.createImageInputStream(new ByteArrayInputStream(file.getBytes()))) {
@@ -32,7 +33,7 @@ public class ImageReaderService {
                 var image = reader.read(0);
                 var output = new ByteArrayOutputStream();
                 if (image == null || !ImageIO.write(image, format, output)) throw invalid();
-                if (output.size() > 5 * 1024 * 1024) {
+                if (output.size() > maxBytes) {
                     throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Processed image must not exceed 5 MB");
                 }
                 return new UploadedImage(mime, output.toByteArray());

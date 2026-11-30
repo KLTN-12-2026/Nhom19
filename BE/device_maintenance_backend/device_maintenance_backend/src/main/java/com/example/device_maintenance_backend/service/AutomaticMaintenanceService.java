@@ -12,10 +12,12 @@ import java.util.*;
 @Service
 @Transactional(readOnly=true)
 public class AutomaticMaintenanceService {
+    private final AuditLogService auditLog;
     private final MaintenanceScheduleRepository schedules;
     private final MaintenanceRequestRepository requests;
     private final TechnicianWorkloadService workload;
-    public AutomaticMaintenanceService(MaintenanceScheduleRepository schedules,MaintenanceRequestRepository requests,TechnicianWorkloadService workload) {
+    public AutomaticMaintenanceService(MaintenanceScheduleRepository schedules,MaintenanceRequestRepository requests,TechnicianWorkloadService workload,AuditLogService auditLog) {
+        this.auditLog=auditLog;
         this.schedules=schedules;this.requests=requests;this.workload=workload;
     }
     @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
@@ -24,8 +26,9 @@ public class AutomaticMaintenanceService {
         Instant due=workload.today().plusMonths(6).atTime(9,0).atZone(TechnicianWorkloadService.ZONE).toInstant();
         Long preferred=device.getTechnician()==null ? null : device.getTechnician().getUserId();
         if(preferred!=null)workload.requireSlot(preferred,due.atZone(TechnicianWorkloadService.ZONE).toLocalDate(),null,null);
-        plan.configure("Bảo trì định kỳ · "+device.getCode(),"Bảo trì định kỳ 6 tháng/lần.",null,preferred,6,MaintenanceSchedule.IntervalUnit.MONTH,due);
+        plan.configure("Bảo trì định kỳ · "+device.getCode(),"Bảo trì định kỳ 6 tháng/lần.",preferred,6,MaintenanceSchedule.IntervalUnit.MONTH,due);
         schedules.saveAndFlush(plan);
+        auditLog.record(plan,Map.of(),"Tạo kế hoạch tự động",auditLog.actor(actorId));
     }
     public boolean hasMaintenanceToday(long ownerId) {
         LocalDate day=workload.today();

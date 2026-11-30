@@ -23,7 +23,7 @@ public class MaintenanceScheduleController {
 
     @GetMapping
     public SuccessResponse<List<MaintenanceScheduleResponseDTO>> list(@RequestParam(required=false) Status status,
-            @RequestParam(required=false) Long equipmentId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+            @RequestParam(required=false) Long equipmentId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="10") int size) {
         return SuccessResponse.paged("Maintenance schedules retrieved",schedules.list(status,equipmentId,page,size));
     }
     @GetMapping("/{id}")
@@ -56,12 +56,12 @@ public class MaintenanceScheduleController {
     }
     @GetMapping("/upcoming")
     public SuccessResponse<List<MaintenanceScheduleDueResponseDTO>> upcoming(@RequestParam(defaultValue="7") int days,
-            @RequestParam(required=false) Long equipmentId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+            @RequestParam(required=false) Long equipmentId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="10") int size) {
         return SuccessResponse.paged("Upcoming maintenance",schedules.upcoming(days,equipmentId,page,size));
     }
     @GetMapping("/overdue")
     public SuccessResponse<List<MaintenanceScheduleDueResponseDTO>> overdue(@RequestParam(required=false) Long equipmentId,
-            @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+            @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="10") int size) {
         return SuccessResponse.paged("Overdue maintenance",schedules.overdue(equipmentId,page,size));
     }
     @PostMapping("/{id}/generate-request")
