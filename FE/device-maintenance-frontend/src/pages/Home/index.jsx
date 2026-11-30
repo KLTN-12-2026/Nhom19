@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getSession } from "../../utils/authSession";
 import AppFooter from "../../components/common/AppFooter";
+import BrandLogo from "../../components/common/BrandLogo";
 import "./Home.css";
 
 function Icon({name}) {
@@ -40,7 +41,7 @@ export default function Home() {
   return <div className="home-page">
     <a href="#home-main" className="home-skip">Đến nội dung chính</a>
     <header className="home-header"><div className="home-container home-nav-row">
-      <Link to="/" className="home-brand" aria-label="NexMaint AI — Trang chủ"><span><Icon name="bolt"/></span>NexMaint <b>AI</b></Link>
+      <Link to="/" className="home-brand" aria-label="Đại học Duy Tân — Trang chủ"><BrandLogo light/></Link>
       <button className="home-menu-toggle" aria-expanded={menu} aria-controls="home-navigation" aria-label={menu ? "Đóng menu" : "Mở menu"} onClick={()=>setMenu(!menu)}>{menu ? "×" : "☰"}</button>
       <nav id="home-navigation" className={menu ? "open" : ""} aria-label="Điều hướng trang chủ" onClick={()=>setMenu(false)}><a href="#features">Chức năng</a><a href="#workflow">Quy trình</a><a href="#roles">Vai trò sử dụng</a><Link className="home-nav-login" to={workspacePath}>{session?.accessToken ? "Vào hệ thống" : "Đăng nhập"}</Link></nav>
     </div></header>

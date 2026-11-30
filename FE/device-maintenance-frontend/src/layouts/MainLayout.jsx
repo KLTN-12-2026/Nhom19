@@ -6,6 +6,7 @@ import { Avatar, roleNames } from "../components/ui/Workspace";
 import NotificationBell from "../components/common/NotificationBell";
 import AiAssistantLauncher from "../components/common/AiAssistantLauncher";
 import AppFooter from "../components/common/AppFooter";
+import BrandLogo from "../components/common/BrandLogo";
 import "./Workspace.css";
 
 export default function MainLayout() {
@@ -28,7 +29,7 @@ export default function MainLayout() {
   return <div className="workspace">
     {menu && <button className="ws-nav-overlay" aria-label="Đóng menu" onClick={()=>setMenu(false)} />}
     <aside className={`ws-sidebar ${menu ? "open" : ""}`}>
-      <Link to="/" className="ws-brand" aria-label="NexMaint AI — Trang chủ"><span className="ws-brand-mark">ϟ</span>NexMaint <b>AI</b></Link>
+      <Link to="/" className="ws-brand" aria-label="Đại học Duy Tân — Trang chủ"><BrandLogo light/></Link>
       <div className="ws-platform">QUẢN LÝ THIẾT BỊ & BẢO TRÌ</div>
       <span className="ws-nav-label">KHÔNG GIAN LÀM VIỆC</span>
       <nav onClick={()=>setMenu(false)} aria-label="Điều hướng chính">

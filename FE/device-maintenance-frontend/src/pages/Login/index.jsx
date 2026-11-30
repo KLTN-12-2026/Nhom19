@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import authApi from "../../api/authApi";
 import { saveSession } from "../../utils/authSession";
 import "./Login.css";
+import BrandLogo from "../../components/common/BrandLogo";
 
 function Icon({ name }) {
   const paths = {
@@ -84,9 +85,8 @@ export default function Login() {
   return (
     <div className="login-page">
       <header className="login-header">
-        <a className="login-brand" href="/" aria-label="NexMaint AI — Trang chủ">
-          <span className="login-brand-icon"><Icon name="bolt" /></span>
-          <span>NexMaint <span className="login-brand-ai">AI</span></span>
+        <a className="login-brand" href="/" aria-label="Đại học Duy Tân — Trang chủ">
+          <BrandLogo light/>
         </a>
         <span className="login-header-caption">HỆ THỐNG QUẢN LÝ BẢO TRÌ THIẾT BỊ</span>
       </header>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import BrandLogo from "../../components/common/BrandLogo";
 import { Link, useNavigate } from "react-router-dom";
 import authApi from "../../api/authApi";
 import { clearSession } from "../../utils/authSession";
@@ -64,7 +65,7 @@ export default function ForgotPassword() {
     setStep(0); setOtp(""); setChallengeId(""); setResetToken(""); setNewPassword(""); setConfirmPassword("");
   }
   return <div className="login-page recovery-page">
-    <header className="login-header"><Link className="login-brand" to="/">NexMaint <span className="login-brand-ai">AI</span></Link></header>
+    <header className="login-header"><Link className="login-brand" to="/" aria-label="Đại học Duy Tân — Trang chủ"><BrandLogo light/></Link></header>
     <main className="recovery-main"><section className="recovery-card">
       <span className="login-form-kicker">KHÔI PHỤC TÀI KHOẢN</span>
       <h1>Quên mật khẩu</h1><p className="recovery-description">Lấy lại quyền truy cập tài khoản của bạn qua ba bước.</p>

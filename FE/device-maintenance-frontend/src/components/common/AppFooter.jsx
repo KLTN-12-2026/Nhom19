@@ -3,11 +3,11 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { Modal } from "../ui/Workspace";
 import "./AppFooter.css";
+import BrandLogo from "./BrandLogo";
 
 function Brand({ compact = false }) {
-  return <Link to="/" className={`app-footer-brand${compact ? " compact" : ""}`} aria-label="NexMaint AI — Trang chủ">
-    <span className="app-footer-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M13 3 4 14h7l-1 7 10-12h-7l1-6Z"/></svg></span>
-    <span>NexMaint <b>AI</b></span>
+  return <Link to="/" className={`app-footer-brand${compact ? " compact" : ""}`} aria-label="Đại học Duy Tân — Trang chủ">
+    <BrandLogo compact={compact} light={!compact}/>
   </Link>;
 }
 
