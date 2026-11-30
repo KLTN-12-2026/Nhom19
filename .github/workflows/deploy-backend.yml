@@ -6,6 +6,8 @@ on:
       - develop
     paths:
       - "BE/**"
+      - "Dockerfile"
+      - ".dockerignore"
       - ".github/workflows/deploy-backend.yml"
 
   workflow_dispatch:
@@ -38,7 +40,6 @@ jobs:
 
       - name: Deploy Backend to Railway
         run: |
-          railway up ./BE/device_maintenance_backend/device_maintenance_backend \
-            --path-as-root \
+          railway up . \
             --service backend \
             --ci
