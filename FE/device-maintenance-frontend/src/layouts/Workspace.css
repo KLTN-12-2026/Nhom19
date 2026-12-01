@@ -6,25 +6,25 @@
 .workspace button {cursor:pointer;}
 .workspace button:disabled {opacity:.45;cursor:not-allowed;}
 .workspace :focus-visible {outline:3px solid #93c5fd;outline-offset:3px;}
-.ws-sidebar {position:fixed;inset:0 auto 0 0;width:254px;background:#bd3038;color:#ffe0e2;display:flex;flex-direction:column;padding:30px 18px;z-index:30;}
+.ws-sidebar {position:fixed;inset:0 auto 0 0;width:254px;background:#142b48;color:#cbd5e1;display:flex;flex-direction:column;padding:30px 18px;z-index:30;}
 .ws-brand {display:flex;align-items:center;gap:8px;padding:0 10px;color:#fff;text-decoration:none;font:800 22px 'Plus Jakarta Sans',sans-serif;letter-spacing:-.8px;}
-.ws-sidebar :focus-visible {outline-color:#fff1b8;}
-.ws-platform {font-size:10px;letter-spacing:1px;margin:14px 10px 36px;color:#ffe0e2;}
+.ws-sidebar :focus-visible {outline-color:#93c5fd;}
+.ws-platform {font-size:10px;letter-spacing:1px;margin:14px 10px 36px;color:#cbd5e1;}
 .ws-nav-label {font-size:10px;letter-spacing:1.5px;padding:0 12px;margin-bottom:12px;font-weight:700;}
 .ws-sidebar nav {display:grid;gap:6px;}
 .ws-sidebar nav a {display:flex;align-items:center;gap:13px;color:#fff;text-decoration:none;padding:12px 14px;border-radius:8px;font-weight:500;}
 .ws-sidebar nav a>span {font-size:20px;width:22px;text-align:center;}
-.ws-sidebar nav a:hover {background:#a4252e;color:#fff;}
-.ws-sidebar nav a.active {color:#a11d28;background:#fff;box-shadow:0 4px 12px #740e2226;font-weight:700;}
+.ws-sidebar nav a:hover {background:#243f60;color:#fff;}
+.ws-sidebar nav a.active {color:#2563eb;background:#eff6ff;box-shadow:0 4px 12px #0f172a26;font-weight:700;}
 .ws-sidebar-bottom {margin-top:auto;border-top:1px solid #ffffff40;padding-top:22px;}
-.ws-sidebar .ws-avatar {background:#fff1f2;color:#a11d28;}
+.ws-sidebar .ws-avatar {background:#eff6ff;color:#2563eb;}
 .ws-sidebar-user {display:flex;align-items:center;gap:10px;min-width:0;}
 .ws-sidebar-user>div {min-width:0;}
 .ws-sidebar-user strong,.ws-sidebar-user span:not(.ws-avatar) {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .ws-sidebar-user strong {font-size:13px;color:#fff;}
 .ws-sidebar-user span:not(.ws-avatar) {font-size:12px;margin-top:2px;}
 .ws-logout {background:none;border:1px solid #ffffff70;border-radius:7px;color:#fff;padding:8px 15px;width:100%;margin-top:18px;}
-.ws-logout:hover {background:#a4252e;color:#fff;}
+.ws-logout:hover {background:#243f60;color:#fff;}
 .ws-main {margin-left:254px;min-height:100vh;display:flex;flex-direction:column;}
 .ws-topbar {height:82px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 36px;border-bottom:1px solid var(--border);background:white;}
 .ws-breadcrumb {font-size:13px;color:#94a3b8;}
