@@ -2,7 +2,6 @@ package com.example.device_maintenance_backend.service;
 
 import com.example.device_maintenance_backend.dto.request.PasswordResetRequests;
 import com.example.device_maintenance_backend.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -10,34 +9,39 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.time.Clock;
 import java.time.Instant;
+import java.security.SecureRandom;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class PasswordResetService {
-    private static final String DEMO_OTP = "123456";
+    private static final SecureRandom RANDOM = new SecureRandom();
     private final ConcurrentHashMap<String, Challenge> challenges = new ConcurrentHashMap<>();
     private final UserRepository users;
     private final PasswordEncoder passwords;
-    private final boolean demoEnabled;
+    private final PasswordResetMailService mail;
     private final Clock clock;
 
     @org.springframework.beans.factory.annotation.Autowired
     public PasswordResetService(UserRepository users, PasswordEncoder passwords,
-            @Value("${app.password-reset.demo-enabled:false}") boolean demoEnabled) {
-        this(users, passwords, demoEnabled, Clock.systemUTC());
+            PasswordResetMailService mail) {
+        this(users, passwords, mail, Clock.systemUTC());
     }
-    PasswordResetService(UserRepository users, PasswordEncoder passwords, boolean demoEnabled, Clock clock) {
-        this.users=users; this.passwords=passwords; this.demoEnabled=demoEnabled; this.clock=clock;
+    PasswordResetService(UserRepository users, PasswordEncoder passwords, PasswordResetMailService mail, Clock clock) {
+        this.users=users; this.passwords=passwords; this.mail=mail; this.clock=clock;
     }
     private static class Challenge {
         final Long userId;
         final long version;
         final Instant expires;
+        final String otp;
         int attempts;
         String resetToken;
         boolean used;
-        Challenge(Long userId, long version, Instant expires) { this.userId=userId; this.version=version; this.expires=expires; }
+        Challenge(Long userId, long version, Instant expires, String otp) {
+            this.userId=userId; this.version=version; this.expires=expires; this.otp=otp;
+        }
     }
     public record Started(String challengeId, int expiresInSeconds) { }
     public record Verified(String resetToken) {
@@ -46,24 +50,27 @@ public class PasswordResetService {
 
     @Transactional(readOnly=true)
     public Started start(String identifier) {
-        requireDemo();
         challenges.entrySet().removeIf(entry -> !clock.instant().isBefore(entry.getValue().expires));
         if (challenges.size()>=1000) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Please try again later");
         String value=identifier.strip();
         var account=(value.contains("@") ? users.findByEmail(value) : users.findByUserName(value))
                 .filter(user -> user.isActive() && !user.isDeleted());
         String id=UUID.randomUUID().toString();
+        String otp=String.format(Locale.ROOT,"%06d",RANDOM.nextInt(1_000_000));
+        // Send before publishing the challenge so SMTP failures leave no usable recovery session.
+        account.ifPresent(user -> mail.sendOtp(user.getEmail(),user.getFullName(),otp));
         challenges.put(id,new Challenge(account.map(user->user.getUserId()).orElse(null),
-                account.map(user->user.getTokenVersion()).orElse(0L),clock.instant().plusSeconds(300)));
+                account.map(user->user.getTokenVersion()).orElse(0L),clock.instant().plusSeconds(300),otp));
         return new Started(id,300);
     }
     public Verified verify(PasswordResetRequests.Verify request) {
         var challenge=requireChallenge(request.challengeId());
         synchronized(challenge) {
             checkActive(challenge);
+            if (challenge.resetToken!=null) throw invalid();
             if (challenge.attempts>=5) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"OTP attempt limit reached");
             challenge.attempts++;
-            if (!DEMO_OTP.equals(request.otp()) || challenge.userId==null) throw invalid();
+            if (!challenge.otp.equals(request.otp()) || challenge.userId==null) throw invalid();
             challenge.resetToken=UUID.randomUUID().toString();
             return new Verified(challenge.resetToken);
         }
@@ -89,16 +96,12 @@ public class PasswordResetService {
         }
     }
     private Challenge requireChallenge(String id) {
-        requireDemo();
         var result=challenges.get(id);
         if (result==null) throw invalid();
         return result;
     }
     private void checkActive(Challenge value) {
         if (value.used || !clock.instant().isBefore(value.expires)) throw invalid();
-    }
-    private void requireDemo() {
-        if (!demoEnabled) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Demo password recovery is disabled");
     }
     private ResponseStatusException invalid() {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid or expired recovery information");

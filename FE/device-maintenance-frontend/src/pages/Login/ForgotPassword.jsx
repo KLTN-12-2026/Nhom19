@@ -74,7 +74,7 @@ export default function ForgotPassword() {
       <form className="login-form" noValidate onSubmit={submit} aria-busy={busy}>
         <fieldset disabled={busy || popup?.success} className="recovery-fields">
           {step === 0 && <label>Tên đăng nhập hoặc email<input autoComplete="username" maxLength={254} value={identifier} onChange={event=>setIdentifier(event.target.value)} placeholder="Nhập username hoặc email"/></label>}
-          {step === 1 && <><p>Nhập mã xác nhận gồm 6 chữ số để tiếp tục. Phiên xác nhận có hiệu lực trong 5 phút.</p><label>Mã OTP<input className="recovery-otp" autoComplete="one-time-code" inputMode="numeric" maxLength={11} value={otp} onChange={event=>setOtp(event.target.value.replace(/[^\d\s]/g,""))} placeholder="000000"/></label></>}
+          {step === 1 && <><p>Nếu tài khoản hợp lệ, mã OTP gồm 6 chữ số sẽ được gửi đến email đã đăng ký. Vui lòng kiểm tra hộp thư và thư rác. Mã có hiệu lực trong 5 phút.</p><label>Mã OTP<input className="recovery-otp" autoComplete="one-time-code" inputMode="numeric" maxLength={11} value={otp} onChange={event=>setOtp(event.target.value.replace(/[^\d\s]/g,""))} placeholder="000000"/></label></>}
           {step === 2 && <><label>Mật khẩu mới<input type="password" autoComplete="new-password" maxLength={72} value={newPassword} onChange={event=>setNewPassword(event.target.value)}/></label><p>Ít nhất 8 ký tự, tối đa 72 byte.</p><label>Xác nhận mật khẩu mới<input type="password" autoComplete="new-password" maxLength={72} value={confirmPassword} onChange={event=>setConfirmPassword(event.target.value)}/></label></>}
           <button className="login-submit" type="submit">{busy ? "Đang xử lý…" : ["Tiếp tục","Xác nhận OTP","Đặt lại mật khẩu"][step]}</button>
         </fieldset>
