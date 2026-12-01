@@ -34,16 +34,19 @@ public class PasswordResetMailService {
     private final String provider;
     private final String resendApiKey;
     private final RestClient resend;
+    private final GmailApiMailSender gmail;
 
     public PasswordResetMailService(JavaMailSender sender, SpringTemplateEngine templates,
             @Value("${app.mail.from}") String from,
             @Value("${app.mail.provider:smtp}") String provider,
-            @Value("${app.mail.resend-api-key:}") String resendApiKey) {
+            @Value("${app.mail.resend-api-key:}") String resendApiKey,
+            GmailApiMailSender gmail) {
         this.sender=sender;
         this.templates=templates;
         this.from=from.strip();
         this.provider=provider.strip().toLowerCase(Locale.ROOT);
         this.resendApiKey=resendApiKey.strip();
+        this.gmail=gmail;
         var http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
         var requests=new JdkClientHttpRequestFactory(http);
         requests.setReadTimeout(Duration.ofSeconds(10));
@@ -56,8 +59,8 @@ public class PasswordResetMailService {
             log.warn("OTP email delivery is unavailable: configure MAIL_FROM (or MAIL_USERNAME for SMTP)");
             throw unavailable();
         }
-        if (!provider.equals("smtp") && !provider.equals("resend")) {
-            log.warn("OTP email delivery is unavailable: MAIL_PROVIDER must be smtp or resend");
+        if (!provider.equals("smtp") && !provider.equals("resend") && !provider.equals("gmail-api")) {
+            log.warn("OTP email delivery is unavailable: MAIL_PROVIDER must be smtp, resend or gmail-api");
             throw unavailable();
         }
         if (provider.equals("resend") && resendApiKey.isBlank()) {
@@ -82,7 +85,8 @@ public class PasswordResetMailService {
             helper.setTo(recipient);
             helper.setSubject(subject);
             helper.setText(html,true);
-            sender.send(message);
+            if (provider.equals("gmail-api")) gmail.send(message);
+            else sender.send(message);
         } catch (MailException | MessagingException failure) {
             Throwable root=failure;
             while (root.getCause()!=null && root.getCause()!=root) root=root.getCause();
