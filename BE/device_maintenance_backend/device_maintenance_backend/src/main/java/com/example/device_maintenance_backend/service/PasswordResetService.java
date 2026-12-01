@@ -54,13 +54,18 @@ public class PasswordResetService {
         if (challenges.size()>=1000) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Please try again later");
         String value=identifier.strip();
         var account=(value.contains("@") ? users.findByEmail(value) : users.findByUserName(value))
-                .filter(user -> user.isActive() && !user.isDeleted());
+                .filter(user -> !user.isDeleted())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Username or email does not exist"));
+        if (!account.isActive()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Account is inactive");
+        }
         String id=UUID.randomUUID().toString();
         String otp=String.format(Locale.ROOT,"%06d",RANDOM.nextInt(1_000_000));
         // Send before publishing the challenge so SMTP failures leave no usable recovery session.
-        account.ifPresent(user -> mail.sendOtp(user.getEmail(),user.getFullName(),otp));
-        challenges.put(id,new Challenge(account.map(user->user.getUserId()).orElse(null),
-                account.map(user->user.getTokenVersion()).orElse(0L),clock.instant().plusSeconds(300),otp));
+        mail.sendOtp(account.getEmail(),account.getFullName(),otp);
+        challenges.put(id,new Challenge(account.getUserId(),account.getTokenVersion(),
+                clock.instant().plusSeconds(300),otp));
         return new Started(id,300);
     }
     public Verified verify(PasswordResetRequests.Verify request) {

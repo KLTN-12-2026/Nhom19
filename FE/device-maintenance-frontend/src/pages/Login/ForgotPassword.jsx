@@ -57,7 +57,9 @@ export default function ForgotPassword() {
       }
     } catch (failure) {
       const status = failure.response?.status;
-      fail(({429:"Bạn đã thử quá nhiều lần. Vui lòng bắt đầu lại hoặc thử lại sau.", 409:"Mật khẩu mới phải khác mật khẩu cũ.", 503:"Chức năng khôi phục mật khẩu hiện chưa khả dụng."})[status] ||
+      if (step === 0 && status === 404) return fail("Tên đăng nhập hoặc email không tồn tại trong hệ thống. Vui lòng kiểm tra lại.");
+      if (step === 0 && status === 403) return fail("Tài khoản đã bị khóa hoặc ngừng hoạt động. Vui lòng liên hệ quản trị viên.");
+      fail(({429:"Bạn đã thử quá nhiều lần. Vui lòng bắt đầu lại hoặc thử lại sau.", 409:"Mật khẩu mới phải khác mật khẩu cũ.", 503:"Hệ thống chưa thể gửi email OTP. Vui lòng thử lại sau hoặc liên hệ quản trị viên."})[status] ||
         (status === 400 ? (step === 1 ? "Mã OTP không đúng, thông tin tài khoản không hợp lệ hoặc phiên xác nhận đã hết hạn." : "Thông tin chưa hợp lệ hoặc phiên xác nhận đã hết hạn. Vui lòng kiểm tra lại hoặc bắt đầu lại.") : "Không thể kết nối hệ thống. Vui lòng thử lại."));
     } finally { setBusy(false); }
   }
@@ -74,7 +76,7 @@ export default function ForgotPassword() {
       <form className="login-form" noValidate onSubmit={submit} aria-busy={busy}>
         <fieldset disabled={busy || popup?.success} className="recovery-fields">
           {step === 0 && <label>Tên đăng nhập hoặc email<input autoComplete="username" maxLength={254} value={identifier} onChange={event=>setIdentifier(event.target.value)} placeholder="Nhập username hoặc email"/></label>}
-          {step === 1 && <><p>Nếu tài khoản hợp lệ, mã OTP gồm 6 chữ số sẽ được gửi đến email đã đăng ký. Vui lòng kiểm tra hộp thư và thư rác. Mã có hiệu lực trong 5 phút.</p><label>Mã OTP<input className="recovery-otp" autoComplete="one-time-code" inputMode="numeric" maxLength={11} value={otp} onChange={event=>setOtp(event.target.value.replace(/[^\d\s]/g,""))} placeholder="000000"/></label></>}
+          {step === 1 && <><p>Mã OTP gồm 6 chữ số đã được gửi đến email đã đăng ký của bạn. Vui lòng kiểm tra hộp thư và thư rác. Mã có hiệu lực trong 5 phút.</p><label>Mã OTP<input className="recovery-otp" autoComplete="one-time-code" inputMode="numeric" maxLength={11} value={otp} onChange={event=>setOtp(event.target.value.replace(/[^\d\s]/g,""))} placeholder="000000"/></label></>}
           {step === 2 && <><label>Mật khẩu mới<input type="password" autoComplete="new-password" maxLength={72} value={newPassword} onChange={event=>setNewPassword(event.target.value)}/></label><p>Ít nhất 8 ký tự, tối đa 72 byte.</p><label>Xác nhận mật khẩu mới<input type="password" autoComplete="new-password" maxLength={72} value={confirmPassword} onChange={event=>setConfirmPassword(event.target.value)}/></label></>}
           <button className="login-submit" type="submit">{busy ? "Đang xử lý…" : ["Tiếp tục","Xác nhận OTP","Đặt lại mật khẩu"][step]}</button>
         </fieldset>
