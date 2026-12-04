@@ -32,11 +32,6 @@ Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
 The page will reload when you make changes.\
 You may also see any lint errors in the console.
 
-### `npm test`
-
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
-
 ### `npm run build`
 
 Builds the app for production to the `build` folder.\
@@ -58,6 +53,17 @@ Instead, it will copy all the configuration files and the transitive dependencie
 You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
 
 ## Learn More
+
+### Quét QR thiết bị trên điện thoại
+
+- Đăng nhập, mở `/devices/lookup`, bấm **Quét bằng camera** và cho phép truy cập camera. Khi đọc được QR, ứng dụng dừng camera và gọi `GET /api/v1/equipment/code?code=...` bằng token đăng nhập.
+- Camera trực tiếp cần website chạy trên **HTTPS với chứng chỉ được thiết bị tin cậy**. `http://localhost:3000` dùng được trên máy đang chạy frontend; điện thoại mở `http://192.168.x.x:3000` không có ngoại lệ localhost. Để kiểm tra bằng điện thoại trước khi deploy, dùng một địa chỉ HTTPS hợp lệ trỏ về môi trường phát triển.
+- Nếu bị chặn quyền: mở quyền của trang cạnh thanh địa chỉ, đặt Camera thành Cho phép; kiểm tra quyền camera của Chrome/Safari trong cài đặt hệ điều hành; bấm **Thử lại camera**. Website không tự bật được quyền đã bị từ chối.
+- **Chọn ảnh QR** dùng ảnh có sẵn để đọc QR và gọi cùng API tra cứu, không tải ảnh lên backend.
+- Khi deploy, có thể để `REACT_APP_API_URL` trống và cấu hình reverse proxy cùng domain chuyển `/api/` sang backend. `proxy` trong `package.json` chỉ phục vụ `npm start`. Nếu dùng API domain riêng, đặt `REACT_APP_API_URL=https://<api-domain>` trước khi build và cấu hình CORS backend cho origin HTTPS của frontend. Không dùng URL API `localhost` hoặc HTTP từ trang HTTPS trên điện thoại.
+- Nếu host cấu hình `Permissions-Policy`, bảo đảm camera không bị vô hiệu hóa (ví dụ cho cùng origin: `camera=(self)`). Nên mở website trực tiếp trong Chrome/Safari khi thử camera.
+
+Tài liệu: [getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia), [HTML capture](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/capture).
 
 You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
 

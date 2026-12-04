@@ -1,0 +1,7 @@
+const steps=[{label:"Ghi nhận",states:["CREATED","AI_DIAGNOSING","AI_DIAGNOSED"]},{label:"Chờ xử lý",states:["PENDING","ASSIGNED","REOPENED"]},{label:"Tiếp nhận",states:["ACCEPTED"]},{label:"Đang sửa chữa",states:["IN_PROGRESS","ON_HOLD"]},{label:"Chờ xác nhận",states:["RESOLVED"]},{label:"Hoàn tất",states:["COMPLETED"]}];
+export default function RequestProgress({row}){
+  if(row.status==="CANCELLED")return <div className="mr-progress-notice cancelled">Yêu cầu đã được hủy. Lịch sử xử lý và các dữ liệu liên quan vẫn được lưu lại.</div>;
+  if(row.status==="SELF_RESOLVED")return <div className="mr-progress-notice resolved">Người dùng đã tự xử lý thành công sự cố này.</div>;
+  const current=steps.findIndex(step=>step.states.includes(row.status));
+  return <div className="ws-card mr-progress-card"><div className="mr-progress-heading"><strong>Tiến trình yêu cầu</strong>{row.status==="ON_HOLD" && <span>Đang tạm dừng xử lý</span>}{row.status==="REOPENED" && <span>Yêu cầu được mở lại để tiếp tục kiểm tra</span>}</div><ol className="mr-progress-steps" aria-label="Tiến trình yêu cầu">{steps.map((step,index)=><li key={step.label} className={index<current ? "done" : index===current ? "current" : ""} aria-current={index===current ? "step" : undefined}><span aria-hidden="true">{index<current ? "✓" : ""}</span><strong>{step.label}</strong></li>)}</ol>{row.status==="RESOLVED" && row.requesterId!=null && <p className="ws-inline-note">Kỹ thuật viên đã báo sửa xong. Người gửi yêu cầu kiểm tra thiết bị và xác nhận hoàn tất, hoặc mở lại nếu vẫn còn lỗi.</p>}</div>;
+}
