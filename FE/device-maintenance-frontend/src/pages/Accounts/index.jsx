@@ -36,7 +36,7 @@ function AccountDialog({ mode, id, currentId, onClose, onSaved }) {
     try {
       const payload={userName:form.userName.trim(),fullName:form.fullName.trim(),email:form.email.trim(),phone:form.phone.trim() || null,roleId:Number(form.roleId)};
       let response;
-      if(mode==="create")response=await accountApi.create({...payload,password:form.password});
+      if(mode==="create")response=await accountApi.create({...payload,password:form.password,available:payload.roleId===3});
       else if(mode==="edit")response=await accountApi.update(id,payload);
       else if(mode==="status")response=await accountApi.status(id,!record.active);
       else await accountApi.remove(id);
