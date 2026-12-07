@@ -107,6 +107,7 @@ public class User {
         this.phone = phone;
         this.fullName = fullName;
         this.role = role;
+        this.available = Long.valueOf(3L).equals(role.getRoleId());
     }
 
     public Long getUserId() {
