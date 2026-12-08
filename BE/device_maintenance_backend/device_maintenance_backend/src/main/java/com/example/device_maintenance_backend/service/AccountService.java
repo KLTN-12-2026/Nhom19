@@ -137,12 +137,12 @@ public class AccountService {
             var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
             predicates.add(cb.isNull(root.get("deletedAt")));
             if (search != null && !search.isBlank()) {
-                String term = "%" + search.strip().toLowerCase(Locale.ROOT)
+                String term = search.strip().toLowerCase(Locale.ROOT)
                         .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-                predicates.add(cb.or(cb.like(cb.lower(root.get("userName")), term, '\\'),
-                        cb.like(cb.lower(root.get("email")), term, '\\'),
-                        cb.like(cb.lower(root.get("fullName")), term, '\\'),
-                        cb.like(cb.lower(root.get("phone")), term, '\\')));
+                // Vietnamese name order: the last word is the given name.
+                var firstName = cb.function("substring_index", String.class,
+                        cb.trim(root.<String>get("fullName")), cb.literal(" "), cb.literal(-1));
+                predicates.add(cb.like(cb.lower(firstName), term, '\\'));
             }
             if (roleId != null) predicates.add(cb.equal(root.get("role").get("roleId"), roleId));
             if (active != null) predicates.add(cb.equal(root.get("active"), active));
