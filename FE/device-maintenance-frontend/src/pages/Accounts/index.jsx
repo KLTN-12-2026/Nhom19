@@ -84,6 +84,14 @@ function AccountDialog({ mode, id, currentId, onClose, onSaved }) {
         setError("Vui lòng nhập đầy đủ các trường bắt buộc.");
         return;
       }
+      if (!/^[A-Za-z0-9._]{1,64}$/.test(form.userName)) {
+        setError("Tên đăng nhập chỉ được chứa chữ không dấu (A-Z, a-z), số, dấu chấm và gạch dưới; không có khoảng trắng.");
+        return;
+      }
+      if (form.phone && !/^0[0-9]{9}$/.test(form.phone)) {
+        setError("Số điện thoại phải có đúng 10 chữ số và bắt đầu bằng 0.");
+        return;
+      }
       if (
         mode === "create" &&
         (form.password.length < 8 || new Blob([form.password]).size > 72)
@@ -95,10 +103,10 @@ function AccountDialog({ mode, id, currentId, onClose, onSaved }) {
     setBusy(true);
     try {
       const payload = {
-        userName: form.userName.trim(),
+        userName: form.userName,
         fullName: form.fullName.trim(),
         email: form.email.trim(),
-        phone: form.phone.trim() || null,
+        phone: form.phone || null,
         roleId: Number(form.roleId),
       };
       let response;
@@ -202,8 +210,8 @@ function AccountDialog({ mode, id, currentId, onClose, onSaved }) {
                       name="userName"
                       required
                       maxLength={64}
-                      pattern="[^@]*"
-                      title="Tên đăng nhập không được chứa @"
+                      pattern="[A-Za-z0-9._]+"
+                      title="Tên đăng nhập chỉ được chứa chữ không dấu (A-Z, a-z), số, dấu chấm và gạch dưới; không có khoảng trắng"
                       value={form.userName}
                       onChange={change}
                       autoComplete="off"
@@ -226,7 +234,10 @@ function AccountDialog({ mode, id, currentId, onClose, onSaved }) {
                     <input
                       name="phone"
                       type="tel"
-                      maxLength={32}
+                      maxLength={10}
+                      pattern="0[0-9]{9}"
+                      inputMode="numeric"
+                      title="Số điện thoại phải có đúng 10 chữ số và bắt đầu bằng 0"
                       value={form.phone}
                       onChange={change}
                       autoComplete="off"

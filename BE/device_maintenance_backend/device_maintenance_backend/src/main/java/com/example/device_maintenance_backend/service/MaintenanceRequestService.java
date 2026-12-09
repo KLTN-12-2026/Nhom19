@@ -123,7 +123,7 @@ public class MaintenanceRequestService {
             }
             return cb.and(predicates.toArray(Predicate[]::new));
         };
-        var result=requests.findAll(filter,PageRequest.of(page,size,Sort.by(Sort.Order.asc("createdAt"),Sort.Order.asc("id"))));
+        var result=requests.findAll(filter,PageRequest.of(page,size,Sort.by(Sort.Order.desc("createdAt"),Sort.Order.desc("id"))));
         var technicianIds=result.stream().flatMap(request->java.util.stream.Stream.of(request.getTechnicianId(),request.getRequesterId())).filter(Objects::nonNull).distinct().toList();
         var technicians=new HashMap<Long,User>();
         if(!technicianIds.isEmpty())users.findAllById(technicianIds).forEach(user->technicians.put(user.getUserId(),user));

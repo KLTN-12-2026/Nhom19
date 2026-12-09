@@ -19,9 +19,10 @@ export default function Profile() {
   async function submit(event) {
     event.preventDefault(); setError("");setSuccess("");
     if (!form.fullName.trim() || !form.email.trim()) {setError("Vui lòng nhập họ tên và email.");return;}
+    if (form.phone && !/^0[0-9]{9}$/.test(form.phone)) {setError("Số điện thoại phải có đúng 10 chữ số và bắt đầu bằng 0.");return;}
     setBusy(true);
     try {
-      const response=await authApi.updateMe({fullName:form.fullName.trim(),email:form.email.trim(),phone:form.phone.trim() || null});
+      const response=await authApi.updateMe({fullName:form.fullName.trim(),email:form.email.trim(),phone:form.phone || null});
       const updated=response.data.data;
       const session=getSession();
       if(session) saveSession({...session,user:updated},Boolean(window.localStorage.getItem("nexmaint.session")));
@@ -49,7 +50,7 @@ export default function Profile() {
             <label>Họ và tên <span className="ws-required">*</span><input name="fullName" autoComplete="name" maxLength={150} required value={form.fullName} onChange={change}/></label>
             <label>Tên đăng nhập<input aria-label="Tên đăng nhập" value={account.userName} readOnly className="ws-readonly"/></label>
             <label>Email <span className="ws-required">*</span><input name="email" type="email" autoComplete="email" maxLength={254} required value={form.email} onChange={change}/></label>
-            <label>Số điện thoại<input name="phone" type="tel" autoComplete="tel" maxLength={32} placeholder="Chưa cập nhật" value={form.phone} onChange={change}/></label>
+            <label>Số điện thoại<input name="phone" type="tel" autoComplete="tel" maxLength={10} pattern="0[0-9]{9}" inputMode="numeric" title="Số điện thoại phải có đúng 10 chữ số và bắt đầu bằng 0" placeholder="Chưa cập nhật" value={form.phone} onChange={change}/></label>
           </div></fieldset>
           <div className="ws-form-actions" style={{justifyContent:"flex-end"}}><div><button type="button" className="ws-button" disabled={!changed || busy} onClick={()=>{setForm(initial());setError("");setSuccess("");}}>Hủy thay đổi</button><button className="ws-button primary" disabled={busy || !changed}>{busy ? "Đang lưu…" : "Lưu thay đổi"}</button></div></div>
         </form>
