@@ -19,7 +19,9 @@ function AccountDialog({ mode, id, currentId, onClose, onSaved }) {
     phone: "",
     password: "",
     roleId: "1",
+    apartmentId: "",
   });
+  const [apartments, setApartments] = useState([]);
   const [roles, setRoles] = useState([]);
   const [record, setRecord] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -31,13 +33,15 @@ function AccountDialog({ mode, id, currentId, onClose, onSaved }) {
     setLoading(true);
     setError("");
     Promise.all([
+      ["create", "edit"].includes(mode) ? accountApi.apartments() : Promise.resolve(null),
       mode === "create" ? Promise.resolve(null) : accountApi.detail(id),
       ["create", "edit"].includes(mode)
         ? accountApi.roles()
         : Promise.resolve(null),
     ])
-      .then(([detail, rolesResponse]) => {
+      .then(([apartmentsResponse, detail, rolesResponse]) => {
         if (!active) return;
+        if (apartmentsResponse) setApartments(apartmentsResponse.data.data);
         if (detail) {
           const row = detail.data.data;
           setRecord(row);
@@ -48,6 +52,7 @@ function AccountDialog({ mode, id, currentId, onClose, onSaved }) {
             phone: row.phone || "",
             password: "",
             roleId: String(row.roleId),
+            apartmentId: row.apartmentId ? String(row.apartmentId) : "",
           });
         }
         if (rolesResponse) setRoles(rolesResponse.data.data);
@@ -108,6 +113,7 @@ function AccountDialog({ mode, id, currentId, onClose, onSaved }) {
         email: form.email.trim(),
         phone: form.phone || null,
         roleId: Number(form.roleId),
+        apartmentId: form.roleId === "1" && form.apartmentId ? Number(form.apartmentId) : null,
       };
       let response;
       if (mode === "create")
@@ -169,6 +175,7 @@ function AccountDialog({ mode, id, currentId, onClose, onSaved }) {
               <dt>Vai trò</dt>
               <dd>{roleNames[record.roleId]}</dd>
             </div>
+            {record.roleId === 1 && <div><dt>Căn hộ</dt><dd>{record.apartmentName || "Chưa gắn căn hộ"}</dd></div>}
             {record.roleId === 3 && (
               <div>
                 <dt>Khả năng nhận việc</dt>
@@ -264,6 +271,19 @@ function AccountDialog({ mode, id, currentId, onClose, onSaved }) {
                       </small>
                     )}
                   </label>
+                  {form.roleId === "1" && (
+                    <label>
+                      Căn hộ <span className="ws-required">*</span>
+                      <select name="apartmentId" required value={form.apartmentId} onChange={change}>
+                        <option value="">Chọn căn hộ còn trống</option>
+                        {record?.apartmentId && !apartments.some(item => item.id === record.apartmentId) && (
+                          <option value={record.apartmentId}>{record.apartmentName}</option>
+                        )}
+                        {apartments.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                      </select>
+                      {!apartments.length && !record?.apartmentId && <small>Hiện không còn căn hộ trống.</small>}
+                    </label>
+                  )}
                   {mode === "create" && (
                     <label>
                       Mật khẩu ban đầu <span className="ws-required">*</span>
@@ -561,6 +581,7 @@ export default function Accounts() {
                     <th>Tài khoản</th>
                     <th>Liên hệ</th>
                     <th>Vai trò</th>
+                    <th>Căn hộ</th>
                     <th>Trạng thái</th>
                     <th>Thao tác</th>
                   </tr>
@@ -600,6 +621,9 @@ export default function Accounts() {
                         <span className={`ws-role role-${row.roleId}`}>
                           {roleNames[row.roleId]}
                         </span>
+                      </td>
+                      <td>
+                        {row.apartmentName || "—"}
                       </td>
                       <td>
                         <Badge active={row.active} />

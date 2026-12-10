@@ -14,6 +14,10 @@ public class Location {
     @Column(nullable = false)
     private boolean active = true;
 
+    @Column(name = "is_apartment", nullable = false)
+    private boolean apartment;
+    public boolean isApartment() { return apartment; }
+
     protected Location() { }
     public Location(String name, String description, boolean active) {
         this.name = name;

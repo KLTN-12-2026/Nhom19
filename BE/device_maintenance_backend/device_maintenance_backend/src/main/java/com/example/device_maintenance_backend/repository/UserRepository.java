@@ -17,6 +17,8 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             + "and (u.aiNameUpdatedAt is null or u.aiNameUpdatedAt<=:at)")
     int rememberAiName(@Param("id") long userId,@Param("name") String name,@Param("at") java.time.Instant at);
 
+    boolean existsByApartment_IdAndUserIdNot(Long apartmentId, Long userId);
+
     Optional<User> findByUserName(String userName);
 
     Optional<User> findByEmail(String email);

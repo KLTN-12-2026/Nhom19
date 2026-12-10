@@ -5,6 +5,7 @@ export const requestStatuses={CREATED:"Mới tạo",PENDING:"Chờ tiếp nhận
 export function DeviceStatus({value}) {return <span className={`device-status status-${value}`}>{statuses[value] || value}</span>;}
 export function deviceError(error) {
   const status=error.response?.status;
+  if(status===400 && error.response?.data?.message?.startsWith("Chủ sở hữu phải"))return error.response.data.message;
   if(status===409 && error.response?.data?.message?.startsWith("Kỹ thuật viên đã kín lịch"))return error.response.data.message;
   return ({400:"Dữ liệu chưa hợp lệ hoặc danh mục/kỹ thuật viên đã ngừng hoạt động. Vui lòng kiểm tra lại.",401:"Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.",403:"Bạn không có quyền truy cập thiết bị này. Chủ sở hữu mới có thể tra cứu và gửi yêu cầu sửa chữa.",404:"Không tìm thấy thiết bị hoặc tài liệu. Dữ liệu có thể đã bị xóa.",409:"Mã thiết bị đã tồn tại hoặc dữ liệu xung đột. Vui lòng kiểm tra lại.",413:"Tệp vượt quá dung lượng cho phép (10 MB)."})[status] || "Không thể kết nối hệ thống. Vui lòng thử lại.";
 }

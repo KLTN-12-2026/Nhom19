@@ -8,6 +8,7 @@ const accountApi = {
   update: (id, payload) => client.put(`${base}/${id}`, payload),
   status: (id, active) => client.patch(`${base}/${id}/status`, { active }),
   remove: (id) => client.delete(`${base}/${id}`),
+  apartments: () => client.get(`${base}/apartments`),
   roles: () => client.get("/api/v1/roles"),
 };
 export default accountApi;

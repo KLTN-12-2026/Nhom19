@@ -104,7 +104,9 @@ public class DeviceService {
         }
         var device = new Device(request.code(), request.name(), request.description(), request.location(),
                 category(request.categoryId()), technician(request.technicianId()));
-        device.setOwner(owner(request.ownerId()));
+        var owner = owner(request.ownerId());
+        device.setOwner(owner);
+        device.moveTo(owner.getApartment());
         var response=save(device);
         automaticMaintenance.create(device,actorId);
         auditLog.record(device,java.util.Map.of(),"Thêm thiết bị",auditLog.actor(actorId));
@@ -115,9 +117,12 @@ public class DeviceService {
     public DeviceResponseDTO update(long id, UpdateDeviceRequestDTO request) {
         var device = requireDeviceForUpdate(id);
         var before=auditLog.snapshot(device);
-        device.update(request.name(), request.description(), request.location(),
+        boolean ownerChanged = device.getOwner() == null || !device.getOwner().getUserId().equals(request.ownerId());
+        device.update(request.name(), request.description(), device.getLocation(),
                 category(request.categoryId()), technician(request.technicianId()));
-        device.setOwner(owner(request.ownerId()));
+        var owner = owner(request.ownerId());
+        device.setOwner(owner);
+        if (ownerChanged) device.moveTo(owner.getApartment());
         var result=save(device);
         auditLog.record(device,before,"Cập nhật thiết bị",null);
         return result;
@@ -155,8 +160,8 @@ public class DeviceService {
 
     private User owner(Long id) {
         if(id==null)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Owner is required");
-        return users.findForUpdate(id).filter(user->user.isActive() && user.getRole().getRoleId()==1L)
-                .orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"Owner must be an active resident account"));
+        return users.findForUpdate(id).filter(user->user.isActive() && user.getRole().getRoleId()==1L && user.getApartment()!=null && user.getApartment().isActive())
+                .orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"Chủ sở hữu phải là cư dân đang hoạt động và đã được gắn căn hộ"));
     }
 
     private DeviceResponseDTO save(Device device) {

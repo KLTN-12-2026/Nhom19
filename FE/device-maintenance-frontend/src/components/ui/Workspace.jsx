@@ -14,6 +14,8 @@ export function PageHeading({ eyebrow, title, description, children }) {
 }
 export function errorMessage(error) {
   const status=error.response?.status;
+  const message=error.response?.data?.message;
+  if ([400,409].includes(status) && (message?.startsWith("Căn hộ") || message?.startsWith("Vui lòng chọn căn hộ"))) return message;
   if (status===409) return "Thông tin bị trùng hoặc thao tác không được phép với tài khoản này. Vui lòng kiểm tra lại.";
   if (status===400) return "Thông tin chưa hợp lệ. Vui lòng kiểm tra các trường trong biểu mẫu.";
   if (status===403) return "Bạn không có quyền thực hiện thao tác này.";

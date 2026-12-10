@@ -17,7 +17,7 @@ public final class UserMapper {
 
     public static UserResponseDTO toResponseDTO(User user) {
         return new UserResponseDTO(user.getUserId(), user.getUserName(), user.getEmail(),
-                user.getPhone(), user.getFullName(), user.getRole().getRoleId());
+                user.getPhone(), user.getFullName(), user.getRole().getRoleId(), user.getApartmentId(), user.getApartmentName());
     }
 
     public static User toEntity(CreateUserRequestDTO request, String passwordHash, Role role) {

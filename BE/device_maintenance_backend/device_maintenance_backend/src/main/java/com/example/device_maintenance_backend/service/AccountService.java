@@ -19,13 +19,15 @@ import java.util.Locale;
 @Service
 @Transactional(readOnly = true)
 public class AccountService {
+    private final ApartmentService apartments;
     private final AuditLogService auditLog;
     private final UserRepository users;
     private final RoleRepository roles;
     private final org.springframework.security.crypto.password.PasswordEncoder passwords;
 
     public AccountService(UserRepository users, RoleRepository roles,
-                          org.springframework.security.crypto.password.PasswordEncoder passwords,AuditLogService auditLog) {
+                          org.springframework.security.crypto.password.PasswordEncoder passwords,AuditLogService auditLog, ApartmentService apartments) {
+        this.apartments = apartments;
         this.auditLog=auditLog;
         this.users = users;
         this.roles = roles;
@@ -77,10 +79,15 @@ public class AccountService {
                 || users.existsByEmailAndUserIdNot(request.email(), id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Username or email already exists");
         }
+        user.setApartment(apartments.assign(request.apartmentId(), request.roleId(), id));
         user.updateProfile(request.userName(), request.email(), request.fullName(), request.phone(), role);
         try {
             var saved=users.saveAndFlush(user); auditLog.record(saved,before,"Cập nhật tài khoản",auditLog.actor(actorId)); return AccountResponseDTO.from(saved);
         } catch (DataIntegrityViolationException exception) {
+            if (exception.getCause() instanceof org.hibernate.exception.ConstraintViolationException violation
+                    && violation.getConstraintName() != null && violation.getConstraintName().contains("uk_user_apartment")) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Căn hộ đã được gắn với tài khoản khác. Vui lòng chọn căn hộ còn trống.");
+            }
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Account update conflicts with existing data");
         }
     }

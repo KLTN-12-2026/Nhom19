@@ -34,7 +34,8 @@ public record CreateUserRequestDTO(
 
         @NotNull(message = "Role is required")
         @Positive(message = "Role ID must be positive")
-        Long roleId
+        Long roleId,
+        @Positive Long apartmentId
 ) {
     public CreateUserRequestDTO {
         email = email == null ? null : email.strip();

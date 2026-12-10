@@ -39,7 +39,7 @@ public class AdminAccountInitializer implements ApplicationRunner {
         this.roles = roles;
         this.passwordEncoder = passwordEncoder;
         this.validator = validator;
-        this.admin = new CreateUserRequestDTO(username, password, email, "Administrator", null, ADMIN_ROLE_ID);
+        this.admin = new CreateUserRequestDTO(username, password, email, "Administrator", null, ADMIN_ROLE_ID, null);
     }
 
     @Override

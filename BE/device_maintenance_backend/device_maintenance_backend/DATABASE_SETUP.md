@@ -1,6 +1,6 @@
 # Database initialization
 
-The application has eleven Flyway migrations:
+The application uses versioned Flyway migrations:
 
 - `V1__create_all_tables.sql`: all 22 current business tables, fields, indexes, checks and foreign keys. Flyway manages its own history table.
 - `V2__insert_apartment_data.sql`: roles, four existing account identities, apartment equipment and linked maintenance records. Password hashes are retained; token versions invalidate sessions issued before reset.
@@ -13,7 +13,15 @@ The application has eleven Flyway migrations:
 - `V9__add_ai_image_attachments.sql`: private AI image metadata linked to sessions, USER messages and the existing UUID-keyed `uploaded_images` BLOB storage; existing conversations remain unchanged.
 - `V8__allow_general_ai_conversations.sql`: makes `ai_sessions.equipment_id` nullable for general conversations. Existing equipment links, messages, repair links, self-repair outcomes and foreign keys are preserved. `POST /api/v1/ai/sessions` accepts `{}` for general chat or `{ "equipmentId": 15 }` for equipment diagnosis; the latter retains equipment access/status checks. Both require USER/TECHNICIAN JWT authorization and private session ownership.
 
-On a fresh empty database, normal startup applies V1 through V11. The existing local business schema was verified against V1 before being baselined at version 1, then V2 was applied. Earlier history was privately backed up before replacement. Do not repeat a baseline reset against a populated database.
+On a fresh empty database, normal startup applies all migrations through V14. The existing local business schema was verified against V1 before being baselined at version 1, then V2 was applied. Earlier history was privately backed up before replacement. Do not repeat a baseline reset against a populated database.
+
+## Resident apartments (V14)
+
+Restart the backend to apply `V14__assign_resident_apartments.sql` through Flyway. This adds `locations.is_apartment`, `user.apartment_id`, a foreign key, and a unique constraint enforcing one resident account per apartment. It provisions 50 named apartments separately from existing room locations. The known demo residents `trung123` and `vandiep` are assigned A101 and B202; assign apartments manually to any other existing residents before creating equipment for them. Existing equipment locations and maintenance history are preserved.
+
+Account forms show apartment names, offering vacant apartments and the account's current apartment when editing. Admin and technician accounts do not occupy apartments. Locking an account keeps its apartment reserved; deleting it or changing its role away from resident releases the apartment.
+
+New equipment receives its owner's apartment from the backend, ignoring a client-provided location. Changing the owner assigns the new owner's apartment. Changing a resident's apartment does not move existing equipment; editing other equipment fields preserves its installed location. Use the existing location transfer action to move installed equipment explicitly.
 
 Roles: 1 apartment owner, 2 administrator, 3 technician. Accounts: admin, trungml, trung123, vandiep. Each of the two residents owns twelve appliances. Unique immutable equipment codes give separate QR codes to appliances sharing the same name. Technicians receive dated work assignments. Equipment may optionally reserve a preferred technician for its future six-month maintenance.
 

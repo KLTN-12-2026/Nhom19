@@ -16,15 +16,17 @@ export default function DeviceDialog({mode,device,onClose,onSaved}) {
     promise.then(value=>{if(active)setOptions(value);}).catch(failure=>{if(active)setError(deviceError(failure));}).finally(()=>{if(active)setLoading(false);});
     return ()=>{active=false;};
   },[mode,attempt]);
+  const selectedOwner = options.owners?.find(item => String(item.userId) === form.ownerId);
   function change(event){setForm({...form,[event.target.name]:event.target.value});}
   async function submit(event){
     event.preventDefault();setError("");
     if(["create","edit"].includes(mode) && (!form.name.trim() || (mode==="create" && !form.code.trim()))) {setError("Vui lòng nhập đầy đủ tên và mã thiết bị.");return;}
+    if (["create","edit"].includes(mode) && !selectedOwner?.apartmentId) {setError("Vui lòng gắn căn hộ cho chủ sở hữu trong phần quản lý tài khoản trước.");return;}
     setBusy(true);
     try {
       let response;
       if(["create","edit"].includes(mode)) {
-        const payload={ownerId:Number(form.ownerId),name:form.name.trim(),description:form.description.trim() || null,location:form.location.trim() || null,categoryId:Number(form.categoryId)};
+        const payload={ownerId:Number(form.ownerId),name:form.name.trim(),description:form.description.trim() || null,categoryId:Number(form.categoryId)};
         response=mode==="create" ? await api.create({...payload,code:form.code.trim(),...(form.technicianId ? {technicianId:Number(form.technicianId)} : {})}) : await api.update(device.id,payload);
       } else if(mode==="status")response=await api.status(device.id,form.status);
       else if(mode==="transfer")response=await api.transfer(device.id,Number(form.locationId));
@@ -42,7 +44,7 @@ export default function DeviceDialog({mode,device,onClose,onSaved}) {
       <label>Chủ sở hữu <span className="ws-required">*</span><select name="ownerId" required value={form.ownerId} onChange={change}><option value="">Chọn chủ sở hữu</option>{device?.ownerId && !options.owners.some(item=>item.userId===device.ownerId) && <option disabled value={device.ownerId}>{device.ownerFullName || "Chủ sở hữu hiện tại"} (không hoạt động)</option>}{options.owners.map(item=><option key={item.userId} value={item.userId}>{item.fullName || item.userName} (@{item.userName})</option>)}</select></label>
       {mode==="create" && <label className="device-form-wide">Kỹ thuật viên bảo trì dự kiến<select name="technicianId" value={form.technicianId} onChange={change}><option value="">Phân công khi đến hạn</option>{options.technicians.map(item=><option key={item.userId} value={item.userId}>{item.fullName || item.userName}</option>)}</select><small>Tự tạo lịch bảo trì 6 tháng/lần. Lần đầu sau 6 tháng kể từ ngày thêm thiết bị.</small></label>}
 
-      <label className="device-form-wide">Vị trí<input name="location" maxLength={255} value={form.location} onChange={change} placeholder="Ví dụ: Căn hộ A101, phòng khách"/><small>Có thể liên kết vị trí quản lý bằng thao tác Điều chuyển ở trang chi tiết.</small></label>
+      <label className="device-form-wide">Căn hộ<input disabled className="ws-readonly" value={selectedOwner?.apartmentName || ""} placeholder={form.ownerId ? "Chủ sở hữu chưa được gắn căn hộ" : "Chọn chủ sở hữu để xem căn hộ"}/><small>Căn hộ được tự động lấy theo chủ sở hữu và không thể sửa tại đây.</small></label>
       <label className="device-form-wide">Mô tả<textarea name="description" rows={4} maxLength={10000} value={form.description} onChange={change} placeholder="Thông tin, đặc điểm hoặc ghi chú về thiết bị"/></label>
     </div>{options.categories.length===0 && !error && <p className="ws-inline-note">Chưa có danh mục đang sử dụng. Cần tạo danh mục trước khi thêm thiết bị.</p>}</> : mode==="status" ? <label className="device-select-label">Trạng thái thiết bị<select name="status" value={form.status} onChange={change}>{Object.entries(statuses).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label> : mode==="transfer" ? <><p className="ws-muted">Vị trí hiện tại: {device.location || "Chưa cập nhật"}</p><label className="device-select-label">Vị trí mới<select name="locationId" required value={form.locationId} onChange={change}><option value="">Chọn vị trí</option>{options.locations.map(item=><option value={item.id} key={item.id}>{item.name}</option>)}</select></label>{!options.locations.length && !error && <p>Chưa có vị trí đang hoạt động.</p>}</> : <><p className="ws-confirm-text">Xóa thiết bị <strong>{device.name}</strong> ({device.code})? Thiết bị sẽ được xóa mềm và ẩn khỏi danh sách.</p><p className="ws-muted">Lịch sử bảo trì vẫn được lưu trong hệ thống.</p></>}
     </fieldset></div><div className="ws-dialog-actions"><button className="ws-button" type="button" disabled={busy} onClick={onClose}>Hủy</button><button className={`ws-button ${mode==="delete" ? "danger" : "primary"}`} disabled={busy || optionError || (["create","edit"].includes(mode) && !options.categories.length) || (mode==="transfer" && !options.locations.length)}>{busy ? "Đang lưu…" : mode==="delete" ? "Xóa thiết bị" : mode==="create" ? "Tạo thiết bị" : "Lưu thay đổi"}</button></div></form>}</Modal>;

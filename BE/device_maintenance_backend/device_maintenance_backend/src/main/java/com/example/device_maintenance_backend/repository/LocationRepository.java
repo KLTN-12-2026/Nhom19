@@ -9,6 +9,10 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 public interface LocationRepository extends JpaRepository<Location, Long> {
+    @Query("select l from Location l where l.apartment=true and l.active=true "
+            + "and not exists (select u.userId from User u where u.apartment=l) order by l.name")
+    java.util.List<Location> findAvailableApartments();
+
     Page<Location> findByActive(boolean active, Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

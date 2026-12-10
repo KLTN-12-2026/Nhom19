@@ -29,10 +29,12 @@ import java.util.List;
 @RestController
 @RequestMapping(ApiPaths.ADMIN_USERS)
 public class AdminUserController {
+    private final com.example.device_maintenance_backend.service.ApartmentService apartments;
     private final UserService users;
     private final AccountService accounts;
 
-    public AdminUserController(UserService users, AccountService accounts) {
+    public AdminUserController(UserService users, AccountService accounts, com.example.device_maintenance_backend.service.ApartmentService apartments) {
+        this.apartments = apartments;
         this.users = users;
         this.accounts = accounts;
     }
@@ -46,6 +48,11 @@ public class AdminUserController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         return SuccessResponse.paged("Accounts retrieved", accounts.search(search, roleId, active, available, page, size));
+    }
+
+    @GetMapping("/apartments")
+    public SuccessResponse<List<com.example.device_maintenance_backend.service.ApartmentService.Option>> apartments() {
+        return SuccessResponse.of(HttpStatus.OK, "Available apartments retrieved", apartments.available());
     }
 
     @GetMapping("/{id}")

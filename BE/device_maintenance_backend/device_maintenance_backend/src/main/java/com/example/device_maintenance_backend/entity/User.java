@@ -12,6 +12,14 @@ public class User {
 
     @Column(name = "ai_preferred_name", length = 100)
     private String aiPreferredName;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "apartment_id", unique = true)
+    private Location apartment;
+    public Location getApartment() { return apartment; }
+    public Long getApartmentId() { return apartment == null ? null : apartment.getId(); }
+    public String getApartmentName() { return apartment == null ? null : apartment.getName(); }
+    public void setApartment(Location apartment) { this.apartment = apartment; }
     @Column(name = "ai_name_updated_at")
     private java.time.Instant aiNameUpdatedAt;
     public String getAiPreferredName() { return aiPreferredName; }
@@ -81,6 +89,7 @@ public class User {
     }
 
     public void softDelete() {
+        apartment = null;
         deletedAt = java.time.Instant.now();
         active = false;
         available = false;

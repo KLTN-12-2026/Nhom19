@@ -7,7 +7,8 @@ public record UpdateUserRequestDTO(
         @NotBlank @Email @Size(max = 254) String email,
         @NotBlank @Size(max = 150) String fullName,
         @Pattern(regexp = "^0[0-9]{9}$", message = "Số điện thoại phải có đúng 10 chữ số và bắt đầu bằng 0") String phone,
-        @NotNull @Positive Long roleId) {
+        @NotNull @Positive Long roleId,
+        @Positive Long apartmentId) {
     public UpdateUserRequestDTO {
         email = email == null ? null : email.strip();
         fullName = fullName == null ? null : fullName.strip();

@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class UserService {
+    private final ApartmentService apartments;
     private final AuditLogService auditLog;
     private static final int MYSQL_DUPLICATE_ENTRY = 1062;
 
@@ -22,7 +23,8 @@ public class UserService {
     private final RoleRepository roles;
     private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository users, RoleRepository roles, PasswordEncoder passwordEncoder,AuditLogService auditLog) {
+    public UserService(UserRepository users, RoleRepository roles, PasswordEncoder passwordEncoder,AuditLogService auditLog, ApartmentService apartments) {
+        this.apartments = apartments;
         this.auditLog=auditLog;
         this.users = users;
         this.roles = roles;
@@ -35,6 +37,7 @@ public class UserService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Role not found"));
         var user = UserMapper.toEntity(request, passwordEncoder.encode(request.password()), role);
 
+        user.setApartment(apartments.assign(request.apartmentId(), request.roleId(), null));
         try {
             var saved=users.saveAndFlush(user);
             auditLog.record(saved,java.util.Map.of(),"Tạo tài khoản",null);
@@ -42,6 +45,9 @@ public class UserService {
         } catch (DataIntegrityViolationException exception) {
             if (exception.getCause() instanceof ConstraintViolationException violation
                     && violation.getErrorCode() == MYSQL_DUPLICATE_ENTRY) {
+                if (violation.getConstraintName() != null && violation.getConstraintName().contains("uk_user_apartment")) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Căn hộ đã được gắn với tài khoản khác. Vui lòng chọn căn hộ còn trống.");
+                }
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Username or email already exists");
             }
             throw exception;
